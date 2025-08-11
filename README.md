@@ -1,7 +1,15 @@
-# ELEC5619_Practical07_Group_6
+# Project Overview 
+## 1. Problem: 
+The “Personal Finance & Budget Tracker” addresses the challenge of managing expenses across different accounts and payment methods, poor saving habits, and a lack of financial clarity. Many individuals struggle to understand their finances and where their money is going, identify spending patterns, and stay motivated to reach saving goals.
 
+## Main features:
+- Expense Aggregation: a centralized dashboard to log and categorize all daily, weekly, and monthly expenses
+- Spending Visualization: interactive charts and graphs to visualize spending habits over time, broken down by category (e.g. food, rent, entertainment)
+- Set saving goals: functionality to set and track specific saving goals, providing a clear path towards financial objectives
+- Custom Budgeting: set monthly or category-specific budgets with alerts for overspending
 
-
+## High-level goals
+The primary goal is to empower users to take control of their financial well-being. By offering a clear overview of their spending, the tracker aims to help users identify areas for improvement, cultivate better spending habits and ultimately achieve their financial goals. 
 
 ## 2. Roles and Responsibilities
 Please note that for this section, every team member will be programming throughout this project. The team roles and responsibilities are as follows :
