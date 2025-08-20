@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
 
@@ -15,10 +15,7 @@ services:
       context: ..
       dockerfile: backend/dev.Dockerfile
     environment:
-      SPRING_PROFILES_ACTIVE: dev
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/appdb
-      SPRING_DATASOURCE_USERNAME: app
-      SPRING_DATASOURCE_PASSWORD: app
+      SPRING_PROFILES_ACTIVE: docker
     ports:
       - "8080:8080"
       - "5005:5005"
@@ -33,7 +30,7 @@ services:
       context: ../frontend
       dockerfile: dev.Dockerfile
     environment:
-      - VITE_PROXY_TARGET=http://backend:8080
+      VITE_PROXY_TARGET: http://backend:8080
     ports:
       - "5173:5173"
     volumes:
