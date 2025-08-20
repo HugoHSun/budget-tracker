@@ -26,4 +26,13 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  // Treat build/config files as Node
+  {
+    files: ["vite.config.*", "*.config.*", "eslint.config.js"],
+    languageOptions: {
+      globals: {
+        ...globals.node,   // defines process, __dirname, module, etc.
+      },
+    },
+  },
 ])
