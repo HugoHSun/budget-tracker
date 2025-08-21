@@ -1,5 +1,5 @@
-# Project Overview 
-## 1. Problem: 
+# Project Overview
+## 1. Problem:
 The “Personal Finance & Budget Tracker” addresses the challenge of managing expenses across different accounts and payment methods, poor saving habits, and a lack of financial clarity. Many individuals struggle to understand their finances and where their money is going, identify spending patterns, and stay motivated to reach saving goals.
 
 ## Main features:
@@ -9,7 +9,7 @@ The “Personal Finance & Budget Tracker” addresses the challenge of managing 
 - Custom Budgeting: set monthly or category-specific budgets with alerts for overspending
 
 ## High-level goals
-The primary goal is to empower users to take control of their financial well-being. By offering a clear overview of their spending, the tracker aims to help users identify areas for improvement, cultivate better spending habits and ultimately achieve their financial goals. 
+The primary goal is to empower users to take control of their financial well-being. By offering a clear overview of their spending, the tracker aims to help users identify areas for improvement, cultivate better spending habits and ultimately achieve their financial goals.
 
 ## 2. Roles and Responsibilities
 Please note that for this section, every team member will be programming throughout this project. The team roles and responsibilities are as follows :
@@ -28,3 +28,71 @@ As a developer, Hugo will work with everyone to design, build and deploy any del
 
 ### Tester - Andrew Guo
 As a tester, Andrew will work with the development team (everyone) to test and ensure any deliverables via sprint increments throughout the project are of the quality, reliability and functionality desired. His main tasks week to week are to write tests for the codebase and document any bugs found and work in collaboration with the product owner to ensure that the backlog items meet the acceptance criteria.
+
+## 3. Running the Application
+
+### With Docker (Recommended)
+```bash
+cd infra
+docker compose -f compose.dev.yaml up --build
+```
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:8080
+- Database (PostgreSQL):
+  - From inside other Docker containers (e.g. backend):
+    - Host: db
+    - Port: 5432
+    - Database: appdb
+    - User: app
+    - Password: app
+
+  - From your host machine (tools like pgAdmin or psql):
+    - Host: localhost
+    - Port: 5433
+    - Database: appdb
+    - User: app
+    - Password: app
+
+### Without Docker
+#### Backend
+1. Ensure Java 21 (JDK 21) is installed.
+2. Run the server:
+
+Linux / macOS
+```bash
+cd backend
+./gradlew bootRun
+```
+
+Windows
+```bash
+cd backend
+gradlew.bat bootRun
+```
+
+#### Frontend
+1. Ensure Node.js v20+ is installed.
+2. Install dependencies:
+```bash
+cd frontend
+npm ci
+```
+3. Run the development server:
+```bash
+npm run dev
+```
+
+- Frontend will start on http://localhost:5173
+- All /api/* requests are proxied to the backend on http://localhost:8080
+
+
+#### Database
+If not using Docker, you must install PostgreSQL 16+ locally and create a database with matching credentials:
+- Host: localhost
+- Port: 5432
+- Database: appdb
+- Username: app
+- Password: app
+
+(Or update the Spring Boot application-dev.properties file with your own database details.)

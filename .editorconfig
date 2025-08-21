@@ -1,0 +1,35 @@
+# Top-most EditorConfig file
+root = true
+
+# Default for all files
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Indentation defaults
+indent_style = space
+indent_size = 2
+
+# === Java / Groovy / Gradle ===
+[*.{java,groovy,gradle}]
+indent_size = 4
+
+# === JSON, YAML, Markdown ===
+[*.{json,yml,yaml,md}]
+indent_size = 2
+
+# === HTML / CSS / JS / TS / JSX / TSX ===
+[*.{html,css,js,jsx,ts,tsx}]
+indent_size = 2
+
+# === Shell / Config ===
+[*.{sh,bash}]
+indent_style = space
+indent_size = 2
+
+# === Windows batch files ===
+[*.bat]
+end_of_line = crlf
+indent_style = tab

@@ -1,0 +1,23 @@
+# Gradle cache and build outputs
+.gradle
+build
+out
+target
+
+# Logs
+*.log
+
+# IDEs
+.idea
+*.iml
+*.ipr
+*.iws
+.vscode
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git
+.gitignore

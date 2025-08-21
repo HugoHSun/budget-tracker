@@ -1,0 +1,38 @@
+# Auto normalize line endings
+* text=auto
+
+# === Backend / Gradle ===
+/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.war binary
+*.ear binary
+
+# === Source code (LF everywhere) ===
+*.java text eol=lf
+*.kt   text eol=lf
+*.groovy text eol=lf
+
+*.js   text eol=lf
+*.jsx  text eol=lf
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.md   text eol=lf
+
+# === Images / binaries (no diff/merge) ===
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.pdf binary
+*.mp4 binary
+*.mp3 binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
