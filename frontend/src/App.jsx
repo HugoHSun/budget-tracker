@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
+import { Button } from 'antd'
+import { Element } from 'react-scroll'
 import axios from 'axios'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
 import './App.css'
 
+import NavBar from './components/NavBar/NavBar.jsx'
+
 function App() {
-  const [count, setCount] = useState(0)
   const [msg, setMsg] = useState('loading…')
   useEffect(() => {
     axios.get('/api/hello').then(r => setMsg(r.data)).catch(() => setMsg('error'))
@@ -13,27 +14,33 @@ function App() {
 
   return (
     <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-      <h2>{msg}</h2>
+      <NavBar/>
+
+      {/* Home Section */}
+      <Element name="home" className="section home-section">
+        <h1>Welcome to XXX</h1>
+        <p>This is our landing page. Scroll down to see more!</p>
+      </Element>
+
+      {/* Features Section */}
+      <Element name="features" className="section features-section">
+        <h2>Features</h2>
+        <ul>
+          <li>🚀 Fast and reliable</li>
+          <li>🔒 Secure platform</li>
+          <li>⚡ Powered by React & Spring Boot</li>
+        </ul>
+      </Element>
+
+      {/* Join Us Section */}
+      <Element name="joinus" className="section joinus-section">
+        <h2>Join Us</h2>
+        <p>Become part of our community today.</p>
+        <div className="btn-group">
+          <Button type="primary" href="/signup">Sign Up</Button>
+          <Button type="default" href="/login">Login</Button>
+        </div>
+      </Element>
     </>
   )
 }
