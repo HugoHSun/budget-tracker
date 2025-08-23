@@ -1,41 +1,75 @@
 import { useState, useEffect } from 'react'
+import { Button } from 'antd'
+import { Element } from 'react-scroll'
+import { Routes, Route, useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-  const [msg, setMsg] = useState('loading…')
-  useEffect(() => {
-    axios.get('/api/hello').then(r => setMsg(r.data)).catch(() => setMsg('error'))
-  }, [])
+import NavBar from './components/NavBar/NavBar.jsx'
+import Signup from './pages/Signup.jsx'
+import Login from './pages/Login.jsx'
+
+function LandingPage() {
+  const navigate = useNavigate();
 
   return (
     <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-      <h2>{msg}</h2>
+      <NavBar/>
+
+      {/* Home Section */}
+      <Element name="home" className="section home-section">
+        <h1>Welcome to <br/>your Personal Finance & Budget Tracker</h1>
+        <p>Take control of your financial well-being. 
+          Our platform helps you mange expenses, track budgets, and stay on top of your saving goals with ease.</p>
+      </Element>
+
+      {/* Features Section */}
+      <Element name="features" className="section features-section">
+        <h2>Why Choose Us?</h2>
+        <div className="features-grid">
+          <div className="feature-card">
+            <h3>💳 All-in-One Tracking</h3>
+            <p>Keep every expense in one place, across all accounts and payment methods</p>
+          </div>
+          <div className="feature-card">
+            <h3>📊 Smarter Insights</h3>
+            <p>Visualize your spending habits with clean, interactive charts and reports</p>
+          </div>
+          <div className="feature-card">
+            <h3>🎯 Goal-Driven Saving</h3>
+            <p>Set clear goals and stay motivated as you track your progress</p>
+          </div>
+          <div className="feature-card">
+            <h3>📉 Personalized Budgets</h3>
+            <p>Create flexible budgets with instant alerts when you overspend</p>
+          </div>
+        </div>
+      </Element>
+
+      {/* Join Us Section */}
+      <Element name="joinus" className="section joinus-section">
+        <h2>Join Us</h2>
+        <p>Start your journey towards smarter money management today</p>
+        <div className="btn-group">
+          <Button type="primary" onClick={() => navigate("/signup")}>Sign Up</Button>
+          <Button type="default" onClick={() => navigate("/login")}>Login</Button>
+        </div>
+      </Element>
     </>
   )
 }
 
-export default App
+function App() {
+  return (
+    <Routes>
+      {/* Landing Page */}
+      <Route path="/" element={<LandingPage />} />
+
+      {/* Auth Pages */}
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/login" element={<Login />} />
+    </Routes>
+  );
+}
+
+export default App;
