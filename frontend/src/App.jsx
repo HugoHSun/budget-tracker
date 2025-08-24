@@ -8,6 +8,8 @@ import './App.css'
 import NavBar from './components/NavBar/NavBar.jsx'
 import Signup from './pages/Signup.jsx'
 import Login from './pages/Login.jsx'
+import Dashboard from './pages/Dashboard.jsx'
+import Expense from "./pages/DashboardPage/Expense.jsx"
 
 function LandingPage() {
   const navigate = useNavigate();
@@ -19,7 +21,7 @@ function LandingPage() {
       {/* Home Section */}
       <Element name="home" className="section home-section">
         <h1>Welcome to <br/>your Personal Finance & Budget Tracker</h1>
-        <p>Take control of your financial well-being. 
+        <p>Take control of your financial well-being.
           Our platform helps you mange expenses, track budgets, and stay on top of your saving goals with ease.</p>
       </Element>
 
@@ -68,6 +70,10 @@ function App() {
       {/* Auth Pages */}
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
+
+      {/* Dashboard Pages */}
+      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/expense" element={<Expense />} />
     </Routes>
   );
 }

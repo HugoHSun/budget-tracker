@@ -1,5 +1,6 @@
 import { Menu } from "antd";
 import { Link } from "react-scroll"; // smooth scrolling
+import { Link as RouterLink } from "react-router-dom"; // for routing
 import "./NavBar.css"; // import styles
 
 const NavBar = () => {
@@ -21,7 +22,11 @@ const NavBar = () => {
             Join Us
           </Link>
         </Menu.Item>
+        <Menu.Item key="dashboard">
+          <RouterLink to="/dashboard">Dashboard</RouterLink>
+        </Menu.Item>
       </Menu>
+      
     </div>
   );
 };
