@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button, Table } from "antd";
 import AddExpenseModal from "./AddExpense";
-import NavBar from '../../components/NavBar/NavBar.jsx'
 
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -13,7 +12,6 @@ export default function ExpenseManagement() {
 
   return (
     <>
-			<NavBar />
 			<div style={{ padding: 20 }}>
 				<h2>Expense Management</h2>
 				<Button type="primary" onClick={() => setIsModalOpen(true)}>

@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
       },
+      watch: {
+        usePolling: true,      // <--- enable polling
+        interval: 100           // optional: check every 100ms (default is 100)
+      },
     },
   }
 })

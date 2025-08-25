@@ -1,6 +1,5 @@
 import { Tabs, Button } from "antd";
 import { useNavigate } from "react-router-dom";
-import NavBar from '../components/NavBar/NavBar.jsx'
 
 const { TabPane } = Tabs;
 
@@ -14,7 +13,6 @@ const Dashboard = () => {
   const navigate = useNavigate();
   return (
     <>
-      <NavBar />
       <div style={{ padding: 20 }}>
         <h1>Dashboard</h1>
         <Tabs defaultActiveKey="1">
