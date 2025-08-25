@@ -8,8 +8,8 @@ import './App.css'
 import NavBar from './components/NavBar/NavBar.jsx'
 import Signup from './pages/Signup.jsx'
 import Login from './pages/Login.jsx'
-import Dashboard from './pages/Dashboard.jsx'
-import Expense from "./pages/DashboardPage/Expense.jsx"
+import Dashboard from './pages/DashboardPage/Dashboard.jsx'
+import Expense from "./pages/DashboardPage/Expense/Expense.jsx"
 
 function LandingPage() {
   const navigate = useNavigate();
