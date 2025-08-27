@@ -8,6 +8,7 @@ import './App.css'
 import NavBar from './components/NavBar/NavBar.jsx'
 import Signup from './pages/Signup.jsx'
 import Login from './pages/Login.jsx'
+import Dashboard from './pages/DashboardPage/Dashboard.jsx'
 
 function LandingPage() {
   const navigate = useNavigate();
@@ -68,6 +69,7 @@ function App() {
       {/* Auth Pages */}
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/dashboard" element={<Dashboard />} />
     </Routes>
   );
 }
