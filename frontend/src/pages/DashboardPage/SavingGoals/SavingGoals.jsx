@@ -1,6 +1,7 @@
 import { Card, Row, Col, Button } from 'antd';
 import React from 'react';
 import { Space, Table, Progress, Tooltip } from 'antd';
+import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
 
 const columns = [
   {
@@ -33,6 +34,16 @@ const columns = [
           size="small"
         />
       </Tooltip>
+    ),
+  }, 
+  {
+    title: '',
+    key: 'action',
+    render: () => (
+      <Space size="middle">
+        <Button type="link" icon={<EditOutlined />} />
+        <Button type="link" icon={<DeleteOutlined />} />
+      </Space>
     ),
   }
 ]
