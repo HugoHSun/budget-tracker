@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PiPiggyBank } from "react-icons/pi";
+import { FaChartPie } from "react-icons/fa6";
 import { GoGoal } from "react-icons/go";
 import {
   MenuFoldOutlined,
@@ -70,7 +70,7 @@ const Dashboard = () => {
             },
             {
               key: '4',
-              icon: <PiPiggyBank />,
+              icon: <FaChartPie />,
               label: 'Budgets',
             },
             {

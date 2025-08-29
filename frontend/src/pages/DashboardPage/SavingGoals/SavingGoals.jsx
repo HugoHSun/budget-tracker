@@ -2,6 +2,7 @@ import React, { useState} from 'react';
 import { Button, Col, DatePicker, Form, Input, InputNumber, Layout, Modal, Progress, Row, Space, Table, Tooltip } from 'antd';
 import { EditOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { LiaPiggyBankSolid } from "react-icons/lia";
+import { RiDeleteBin2Line, RiEdit2Line } from "react-icons/ri";
 import { IoIosInfinite } from "react-icons/io";
 
 import './SavingGoals.css';
@@ -109,10 +110,10 @@ const SavingGoals = () => {
       render: (_, {target, current_amount}) => (
         <Space size="middle">
           {current_amount >= target ? null :
-            <Button type="link" icon={<LiaPiggyBankSolid />} />
+            <Tooltip title="Contribute"><Button type="link" icon={<LiaPiggyBankSolid size='2.2em'/>}/></Tooltip>
           }
-          <Button type="link" icon={<EditOutlined />} />
-          <Button type="link" icon={<DeleteOutlined />} />
+          <Button type="link" icon={<RiEdit2Line size='2em'/>} />
+          <Button type="link" icon={<RiDeleteBin2Line size='2em'/>} />
         </Space>
       ),
     }
@@ -172,10 +173,10 @@ const SavingGoals = () => {
     <>
       <Row justify="space-between" align="middle" style={{ marginBottom: 50 }}>
         <Col>
-        <h2 style={{ margin: 0 }}>Saving Goals</h2>
+          <h2 style={{ margin: 0 }}>🏆 Saving Goals</h2>
         </Col>
         <Col>
-        <button onClick={() => setShowAddGoalModal(true)} style={{ color: 'blue', background: 'white'}}><PlusOutlined/> Add Goal</button>
+          <button onClick={() => setShowAddGoalModal(true)} style={{ color: 'blue', background: 'white'}}><PlusOutlined/> Add Goal</button>
         </Col>
       </Row>
       {data.length === 0 ? <p className="description">No saving goals set</p> :
