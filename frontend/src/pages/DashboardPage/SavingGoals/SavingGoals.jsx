@@ -1,7 +1,8 @@
 import React, { useState} from 'react';
-import { Button, Layout, Modal, Progress, Space, Table, Tooltip } from 'antd';
-import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Button, Col, Layout, Modal, Progress, Row, Space, Table, Tooltip } from 'antd';
+import { EditOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { LiaPiggyBankSolid } from "react-icons/lia";
+import { IoIosInfinite } from "react-icons/io";
 import './SavingGoals.css';
 
 const { Header, Sider, Content, Footer } = Layout;
@@ -36,13 +37,22 @@ const SavingGoals = () => {
       start_date: '2024-06-01',
       end_date: '2025-09-30',
     },
+    {
+      goal_id: 3,
+      name: 'Emergency Fund',
+      description: 'Build an emergency fund',
+      target: 5000,
+      current_amount: 1000,
+      start_date: '2023-01-01',
+      end_date: null,
+    }
   ];
 
   const today = new Date();
 
   const filteredData = data.filter(goal => {
     if (filter === 'active') {
-      return new Date(goal.end_date) >= today && goal.current_amount < goal.target;
+      return (new Date(goal.end_date) >= today && goal.current_amount < goal.target) || goal.end_date === null;
     } else if (filter === 'completed') {
       return goal.current_amount >= goal.target;
     }
@@ -65,6 +75,7 @@ const SavingGoals = () => {
       title: 'Time left',
       key: 'deadline',
       render: (_, { target, current_amount, end_date }) => {
+        if (!end_date) return 'No deadline';
         const endDate = new Date(end_date);
         const today = new Date();
         const timeDiff = endDate - today;
@@ -118,9 +129,22 @@ const SavingGoals = () => {
     maxWidth: 'calc(100% - 8px)', // Ensure it doesn't exceed 50%
   }
 
+  const addGoal = () => {
+    // to be implemented
+    console.log("Add goal clicked");
+  }
+
   return (
     <>
-      <h2 style={{ marginBottom: 50 }}>My Saving Goals</h2>
+      <Row justify="space-between" align="middle" style={{ marginBottom: 50 }}>
+        <Col>
+        <h2 style={{ margin: 0 }}>Goals</h2>
+        </Col>
+        <Col>
+          <Button type="primary" icon={<PlusOutlined />} onClick={addGoal}>Add goal</Button>
+        </Col>
+      </Row>
+
       <Space>
         <Button 
           type={filter === 'all' ? 'primary' : 'default'}
@@ -143,7 +167,6 @@ const SavingGoals = () => {
         >
           Completed Goals
         </Button>
-        <Button type="primary" style={{ marginBottom: 16 }}>Add New Goal</Button>
       </Space>
 
       <Table columns={columns} dataSource={filteredData} />
@@ -165,7 +188,10 @@ const SavingGoals = () => {
           const startDate = new Date(selectedGoal.start_date);
           const timeDiff = endDate - today;
           const daysLeft = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
-          const days = daysLeft > 0 ? `${daysLeft} days` : (selectedGoal.current_amount >= selectedGoal.target) ? 'Completed' : 'Deadline passed';
+          let days = daysLeft > 0 ? `${daysLeft} days` : (selectedGoal.current_amount >= selectedGoal.target) ? 'Completed' : 'Deadline passed';
+          if (selectedGoal.end_date === null) {
+            days = <IoIosInfinite size={20}/>;
+          }
 
           return (
             <Layout style={layoutStyle}>
