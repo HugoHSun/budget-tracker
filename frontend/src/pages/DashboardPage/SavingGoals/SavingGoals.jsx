@@ -7,6 +7,7 @@ import './SavingGoals.css';
 const { Header, Sider, Content, Footer } = Layout;
 
 const SavingGoals = () => {
+  const [filter, setFilter] = useState('all'); // all, active, completed
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
 
@@ -15,6 +16,39 @@ const SavingGoals = () => {
     setIsModalVisible(true);
   }
 
+  // mock data - to be replaced with API call
+  const data = [
+    {
+      goal_id: 1,
+      name: 'New Laptop',
+      description: 'Save for a new laptop - MacBook Pro',
+      target: 1500,
+      current_amount: 2500,
+      start_date: '2024-01-01',
+      end_date: '2024-12-31',
+    },
+    {
+      goal_id: 2,
+      name: 'Vacation',
+      description: 'Trip to Japan',
+      target: 3000,
+      current_amount: 1200,
+      start_date: '2024-06-01',
+      end_date: '2025-09-30',
+    },
+  ];
+
+  const today = new Date();
+
+  const filteredData = data.filter(goal => {
+    if (filter === 'active') {
+      return new Date(goal.end_date) >= today && goal.current_amount < goal.target;
+    } else if (filter === 'completed') {
+      return goal.current_amount >= goal.target;
+    }
+    return true; // all
+  });
+  
   const columns = [
     {
       title: 'Goal',
@@ -66,27 +100,6 @@ const SavingGoals = () => {
     }
   ]
 
-  const data = [
-    {
-      goal_id: 1,
-      name: 'New Laptop',
-      description: 'Save for a new laptop - MacBook Pro',
-      target: 1500,
-      current_amount: 2500,
-      start_date: '2024-01-01',
-      end_date: '2024-12-31',
-    },
-    {
-      goal_id: 2,
-      name: 'Vacation',
-      description: 'Trip to Japan',
-      target: 3000,
-      current_amount: 1200,
-      start_date: '2024-06-01',
-      end_date: '2025-09-30',
-    },
-  ];
-
   const contentStyle = {
     minHeight: 120,
     backgroundColor: '#fff',
@@ -107,12 +120,33 @@ const SavingGoals = () => {
 
   return (
     <>
-      <h2 style={{ marginBottom: 16 }}>My Saving Goals</h2>
-      <Button type="primary" style={{ marginBottom: 16 }}>
-        Add New Goal
-      </Button>
+      <h2 style={{ marginBottom: 50 }}>My Saving Goals</h2>
+      <Space>
+        <Button 
+          type={filter === 'all' ? 'primary' : 'default'}
+          style={{ marginBottom: 16 }}
+          onClick={() => setFilter('all')}
+        >
+          All Goals
+        </Button>
+        <Button 
+          type={filter === "active" ? "primary" : "default"}
+          style={{ marginBottom: 16 }}
+          onClick={() => setFilter("active")}
+        >
+          Active Goals
+        </Button>
+        <Button
+          type={filter === "completed" ? "primary" : "default"}
+          style={{ marginBottom: 16 }}
+          onClick={() => setFilter("completed")}
+        >
+          Completed Goals
+        </Button>
+        <Button type="primary" style={{ marginBottom: 16 }}>Add New Goal</Button>
+      </Space>
 
-      <Table columns={columns} dataSource={data} />
+      <Table columns={columns} dataSource={filteredData} />
 
       <Modal
         title="Goal Details"
@@ -129,7 +163,6 @@ const SavingGoals = () => {
           // calculate days left
           const endDate = new Date(selectedGoal.end_date);
           const startDate = new Date(selectedGoal.start_date);
-          const today = new Date();
           const timeDiff = endDate - today;
           const daysLeft = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
           const days = daysLeft > 0 ? `${daysLeft} days` : (selectedGoal.current_amount >= selectedGoal.target) ? 'Completed' : 'Deadline passed';
