@@ -9,6 +9,15 @@ export default function AddExpenseModal({ open, onClose, onAdd }) {
       const values = await form.validateFields();
       console.log("✅ Form Values:", values);
 
+      // Add the new expense:
+      onAdd({
+        ...values,
+        date: values.date.format("YYYY-MM-DD"),
+      });
+
+      form.resetFields();
+      onClose();
+
     } catch (err) {
       console.log("❌ Validation Failed:", err);
     }
