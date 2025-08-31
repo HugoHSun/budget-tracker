@@ -1,8 +1,21 @@
 import { Modal, Form, Input, DatePicker, Select, InputNumber, Button } from "antd";
 import dayjs from "dayjs";
+import { useEffect } from "react";
 
-export default function AddExpenseModal({ open, onClose, onAdd }) {
+export default function AddExpenseModal({ open, onClose, onAdd, initialValues }) {
   const [form] = Form.useForm();
+   useEffect(() => {
+    if (open) {
+      if (initialValues) {
+        form.setFieldsValue({
+          ...initialValues,
+          date: initialValues.date ? dayjs(initialValues.date) : dayjs(),
+        })
+      } else {
+        form.resetFields();
+      }
+    }
+   })
 
   const handleOk = async () => {
     try {
@@ -29,7 +42,7 @@ export default function AddExpenseModal({ open, onClose, onAdd }) {
   };
 
   return (
-    <Modal title="Add Expense" open={open} onOk={handleOk} onCancel={onClose}>
+    <Modal title={initialValues ? "Edit Expense" : "Add Expense"} open={open} onOk={handleOk} onCancel={onClose}>
       <Form form={form} layout="vertical">
         <Form.Item
           name="amount"

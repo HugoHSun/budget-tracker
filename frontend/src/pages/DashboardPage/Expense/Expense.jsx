@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Button, Table, Row, Col, Space, Popconfirm, message } from "antd";
+import React, { useState } from "react";
+import { Button, Form, Table, Row, Col, Space, Popconfirm, message } from "antd";
 import { RiDeleteBin2Line, RiEdit2Line } from "react-icons/ri";
 import AddExpenseModal from "./AddExpense";
 import { PlusOutlined } from '@ant-design/icons';
@@ -57,6 +57,7 @@ export default function ExpenseManagement() {
 					open={isModalOpen}
 					onClose={() => setIsModalOpen(false)}
 					onAdd={handleAddExpense}
+					initialValues={expenseToEdit !== null ? expenses[expenseToEdit] : null}
 				/>
 
 				<Table
