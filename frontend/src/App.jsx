@@ -9,7 +9,6 @@ import NavBar from './components/NavBar/NavBar.jsx'
 import Signup from './pages/Signup.jsx'
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/DashboardPage/Dashboard.jsx'
-import Expense from "./pages/DashboardPage/Expense/Expense.jsx"
 
 function LandingPage() {
   const navigate = useNavigate();
@@ -71,9 +70,8 @@ function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
 
-      {/* Dashboard Pages */}
+      {/* Dashboard page */}
       <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/expense" element={<Expense />} />
     </Routes>
   );
 }

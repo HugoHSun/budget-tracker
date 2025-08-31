@@ -1,38 +1,119 @@
-import { Tabs, Button } from "antd";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from 'react';
+import { FaChartPie } from "react-icons/fa6";
+import { GoGoal } from "react-icons/go";
+import {
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  AppstoreOutlined,
+  SettingOutlined,
+  DollarOutlined,
+  AreaChartOutlined,
+} from '@ant-design/icons';
+import { Button, Layout, Menu, theme } from 'antd';
+const { Header, Sider, Content } = Layout;
 
-const { TabPane } = Tabs;
+// dashboard pages
+import DashboardHome from './DashboardHome.jsx';
+import SavingGoals from './SavingGoals/SavingGoals.jsx';
 
-
+// adapted from https://ant.design/components/layout
 const Dashboard = () => {
-  //TODO: check token if user is logged in, then direct the user to login page if not
+  const [collapsed, setCollapsed] = useState(false);
+  const [activeKey, setActiveKey] = useState('1'); // default to Dashboard
+  const {
+    token: { colorBgContainer, borderRadiusLG },
+  } = theme.useToken();
 
-  //PLAN to have 2 tabs: 1 tab for expense, 1 tab for goals - each showing brief reports. 
-  //In each tab, have a button to go to the corresponding management page.
+  const renderContent = () => {
+    switch (activeKey) {
+      case '1':
+        return <DashboardHome />;
+      // case '2':
+      //   return <Expenses />;
+      // case '3':  
+      //   return <SpendingAnalysis />;
+      // case '4':
+      //   return <Budgets />;
+      case '5':
+        return <SavingGoals />;
+      // case '6':
+      //   return <Settings />;
+      default:
+        return <DashboardHome />;
+    }
+  };
 
-  const navigate = useNavigate();
   return (
-    <>
-      <div style={{ padding: 20 }}>
-        <h1>Dashboard</h1>
-        <Tabs defaultActiveKey="1">
-          <TabPane tab="Expense" key="1">
-
-            {/* TODO: show brief report for expenses */}
-
-            {/* Button for going to expense management page */}
-            <Button type="primary" onClick={() => navigate("/expense")}>
-              Go to Expense Management
-            </Button>
-          </TabPane>
-          <TabPane tab="Saving" key="2">
-            <p>Saving Goals Section</p>
-          </TabPane>
-        </Tabs>
-      </div>
-    </>
-    
-  )
+    <Layout style={{ minHeight: '100vh' }}>
+      <Sider trigger={null} collapsible collapsed={collapsed}>
+        <div className="demo-logo-vertical" />
+        <Menu
+          theme="dark"
+          mode="inline"
+          defaultSelectedKeys={['1']}
+          onClick={(e) => setActiveKey(e.key)}
+          items={[
+            {
+              key: '1',
+              icon: <AppstoreOutlined />,
+              label: 'Dashboard',
+            },
+            {
+              key: '2',
+              icon: <DollarOutlined />,
+              label: 'Expenses',
+            },
+            {
+              key: '3',
+              icon: <AreaChartOutlined />,
+              label: 'Spending Analysis',
+            },
+            {
+              key: '4',
+              icon: <FaChartPie />,
+              label: 'Budgets',
+            },
+            {
+              key: '5',
+              icon: <GoGoal />,
+              label: 'Saving Goals',
+            },
+            {
+              key: '6',
+              icon: <SettingOutlined />,
+              label: 'Setting',
+            },
+          ]}
+        />
+      </Sider>
+      <Layout>
+        <Header style={{ padding: 0, background: colorBgContainer, display: 'flex', alignItems: 'center' }}>
+          <Button
+            type="text"
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => setCollapsed(!collapsed)}
+            style={{
+              fontSize: '16px',
+              width: 64,
+              height: 64,
+              marginLeft: '0',
+            }}
+          />
+        </Header>
+        <Content
+          style={{
+            margin: '24px 16px',
+            padding: 24,
+            minHeight: "calc(100vh - 112px)", // header (64px) + margin (24px top + 24px bottom)
+            background: colorBgContainer,
+            borderRadius: borderRadiusLG,
+          }}
+        >
+          {renderContent()}
+        </Content>
+      </Layout>
+    </Layout>
+  );
 };
-  
+
 export default Dashboard;
