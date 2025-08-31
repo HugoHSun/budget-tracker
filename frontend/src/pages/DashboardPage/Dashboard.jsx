@@ -15,6 +15,7 @@ const { Header, Sider, Content } = Layout;
 // dashboard pages
 import DashboardHome from './DashboardHome.jsx';
 import SavingGoals from './SavingGoals/SavingGoals.jsx';
+import ExpenseManagement from './Expense/Expense.jsx';
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -28,8 +29,8 @@ const Dashboard = () => {
     switch (activeKey) {
       case '1':
         return <DashboardHome />;
-      // case '2':
-      //   return <Expenses />;
+      case '2':
+        return <ExpenseManagement/>;
       // case '3':  
       //   return <SpendingAnalysis />;
       // case '4':

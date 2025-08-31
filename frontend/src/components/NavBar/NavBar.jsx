@@ -22,6 +22,7 @@ const NavBar = () => {
           </Link>
         </Menu.Item>
       </Menu>
+      
     </div>
   );
 };
