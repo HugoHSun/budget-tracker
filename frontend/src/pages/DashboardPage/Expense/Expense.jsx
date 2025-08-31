@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Table } from "antd";
+import { Button, Table, Row, Col } from "antd";
 import AddExpenseModal from "./AddExpense";
+import { PlusOutlined } from '@ant-design/icons';
 
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -12,11 +13,15 @@ export default function ExpenseManagement() {
 
   return (
     <>
-			<div style={{ padding: 20 }}>
-				<h2>Expense Management</h2>
-				<Button type="primary" onClick={() => setIsModalOpen(true)}>
-					Add an Expense
-				</Button>
+			<div>
+				<Row justify="space-between" align="middle" style={{ marginBottom: 50 }}>
+					<Col>
+						<h2 style={{ margin: 0 }}>💸 Expense Management </h2>
+					</Col>
+					<Col>
+						<button onClick={() => setIsModalOpen(true)} style={{ color: 'blue', background: 'white'}}><PlusOutlined/> Add Expense </button>
+					</Col>
+				</Row>
 
 				<AddExpenseModal
 					open={isModalOpen}
@@ -28,7 +33,12 @@ export default function ExpenseManagement() {
 					style={{ marginTop: 20 }}
 					dataSource={expenses}
 					columns={[
-						{ title: "Amount", dataIndex: "amount", key: "amount" },
+						{ 
+							title: "Amount",
+							dataIndex: "amount",
+							key: "amount",
+							render: (value) => `$${value}`
+						},
 						{ title: "Category", dataIndex: "category", key: "category" },
 						{ title: "Date", dataIndex: "date", key: "date" },
 						{ title: "Notes", dataIndex: "notes", key: "notes" },
