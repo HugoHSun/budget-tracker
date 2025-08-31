@@ -9,6 +9,7 @@ import NavBar from './components/NavBar/NavBar.jsx'
 import Signup from './pages/Signup.jsx'
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/DashboardPage/Dashboard.jsx'
+import '@ant-design/v5-patch-for-react-19'
 
 function LandingPage() {
   const navigate = useNavigate();
