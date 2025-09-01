@@ -16,6 +16,7 @@ const { Header, Sider, Content } = Layout;
 import DashboardHome from './DashboardHome.jsx';
 import SavingGoals from './SavingGoals/SavingGoals.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
+import BudgetManagement from './Budgets/BudgetManagement.jsx';
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -25,24 +26,14 @@ const Dashboard = () => {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
 
-  const renderContent = () => {
-    switch (activeKey) {
-      case '1':
-        return <DashboardHome />;
-      case '2':
-        return <ExpenseManagement/>;
-      // case '3':  
-      //   return <SpendingAnalysis />;
-      // case '4':
-      //   return <Budgets />;
-      case '5':
-        return <SavingGoals />;
-      // case '6':
-      //   return <Settings />;
-      default:
-        return <DashboardHome />;
-    }
-  };
+  const pages = [
+    { key: '1', component: <DashboardHome /> },
+    { key: '2', component: <ExpenseManagement /> },
+    { key: '3', component: <h2>Spending Analysis Page (to be implemented)</h2> },
+    { key: '4', component: <BudgetManagement /> },
+    { key: '5', component: <SavingGoals /> },
+    { key: '6', component: <h2>Settings Page (to be implemented)</h2> },
+  ];
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -110,7 +101,7 @@ const Dashboard = () => {
             borderRadius: borderRadiusLG,
           }}
         >
-          {renderContent()}
+          {pages.map(({ key, component }) => (<div key={key} style={{ display: key === activeKey ? 'block' : 'none'}}>{component}</div>))}
         </Content>
       </Layout>
     </Layout>
