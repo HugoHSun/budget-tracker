@@ -18,7 +18,7 @@ If you are developing a production application, we recommend using TypeScript wi
 ├── /src
 │   ├── /api
 │   ├── /assets
-│   ├── /components  
+│   ├── /components
 │   ├── /pages
 │   ├── /utils
 │   ├── App.css
@@ -26,7 +26,7 @@ If you are developing a production application, we recommend using TypeScript wi
 │   └── index.css
 │   ├── main.jsx
 ├── package.json
-├── vite.config.js
+├── vite.config.ts
 └── ...
 ```
 

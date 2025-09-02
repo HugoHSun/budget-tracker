@@ -16,7 +16,7 @@ const { Header, Sider, Content } = Layout;
 import DashboardHome from './DashboardHome.jsx';
 import SavingGoals from './SavingGoals/SavingGoals.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
-import BudgetManagement from './Budgets/BudgetManagement.jsx';
+import BudgetPage from './Budget/BudgetPage';
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -30,7 +30,7 @@ const Dashboard = () => {
     { key: '1', component: <DashboardHome /> },
     { key: '2', component: <ExpenseManagement /> },
     { key: '3', component: <h2>Spending Analysis Page (to be implemented)</h2> },
-    { key: '4', component: <BudgetManagement /> },
+    { key: '4', component: <BudgetPage /> },
     { key: '5', component: <SavingGoals /> },
     { key: '6', component: <h2>Settings Page (to be implemented)</h2> },
   ];

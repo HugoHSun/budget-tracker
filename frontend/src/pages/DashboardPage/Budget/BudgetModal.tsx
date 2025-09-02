@@ -1,0 +1,293 @@
+import React, { useEffect, useMemo } from "react";
+import {
+  Modal,
+  Form,
+  DatePicker,
+  InputNumber,
+  Input,
+  Switch,
+  Radio,
+  Space,
+  Tag,
+  Row,
+  Col,
+  Typography,
+} from "antd";
+import type { Budget } from "@/types/budget";
+import dayjs, { Dayjs } from "dayjs";
+
+type InitialState =
+  | undefined
+  | {
+  // editing existing OR creating new
+  yearMonth?: string; // "YYYY-MM" (if omitted, default to current)
+  budget?: Budget; // if present, we edit it
+};
+
+type Props = {
+  initial?: InitialState;
+  onSave: (yearMonth: string, budget: Budget) => void;
+  onCancel: () => void;
+};
+
+type Kind = Budget["kind"];
+const DEFAULT_ALERTS = [25, 50, 75, 100] as const;
+
+export default function BudgetModal({ initial, onSave, onCancel }: Props) {
+  const [form] = Form.useForm();
+
+  const isEditing = !!initial?.budget;
+
+  const defaults = useMemo(() => {
+    const yearMonth =
+      initial?.budget?.yearMonth ?? initial?.yearMonth ?? dayjs().format("YYYY-MM");
+    const kind: Kind = initial?.budget?.kind ?? "total";
+
+    return {
+      yearMonth: dayjs(yearMonth + "-01"),
+      kind,
+      plannedAmount: initial?.budget?.plannedAmount ?? 0,
+      spentAmount: initial?.budget?.spentAmount ?? 0,
+      notificationsEnabled: initial?.budget?.notificationsEnabled ?? true,
+      alerts: initial?.budget?.alerts ?? [...DEFAULT_ALERTS],
+      categoryId: initial?.budget?.kind === "category" ? initial.budget.categoryId : "",
+      categoryName: initial?.budget?.kind === "category" ? initial.budget.categoryName : "",
+    };
+  }, [initial]);
+
+  useEffect(() => {
+    form.setFieldsValue(defaults);
+  }, [defaults, form]);
+
+  const title = isEditing ? "Edit Budget" : "Create Budget";
+
+  return (
+    <Modal
+      open
+      title={title}
+      okText="Save"
+      onOk={() => form.submit()}
+      onCancel={onCancel}
+      destroyOnClose
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={defaults}
+        onFinish={(values) => {
+          const yearMonth: string = (values.yearMonth as Dayjs).format("YYYY-MM");
+          const kind: Kind = values.kind;
+
+          const base = {
+            id: isEditing ? initial!.budget!.id : makeId(kind, yearMonth, values.categoryId),
+            yearMonth,
+            plannedAmount: Number(values.plannedAmount || 0),
+            spentAmount: Number(values.spentAmount || 0),
+            alerts: (values.alerts || []).sort((a: number, b: number) => a - b),
+            notificationsEnabled: !!values.notificationsEnabled,
+          };
+
+          const budget: Budget =
+            kind === "total"
+              ? { kind: "total", ...base }
+              : {
+                kind: "category",
+                ...base,
+                categoryId: String(values.categoryId || "").trim(),
+                categoryName: String(values.categoryName || "").trim(),
+              };
+
+          onSave(yearMonth, budget);
+        }}
+      >
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="yearMonth" label="Month" rules={[{ required: true }]}>
+              <DatePicker picker="month" style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
+
+          <Col span={12}>
+            <Form.Item name="kind" label="Budget type" rules={[{ required: true }]}>
+              <Radio.Group buttonStyle="solid" style={{ width: "100%" }}>
+                <Radio.Button value="total" style={{ width: "50%", textAlign: "center" }}>
+                  Total
+                </Radio.Button>
+                <Radio.Button value="category" style={{ width: "50%", textAlign: "center" }}>
+                  Category
+                </Radio.Button>
+              </Radio.Group>
+            </Form.Item>
+          </Col>
+
+          {/* Category-only fields */}
+          <CategoryFields form={form} />
+
+          <Col span={12}>
+            <Form.Item
+              name="plannedAmount"
+              label="Planned amount (AUD)"
+              rules={[{ required: true, type: "number", min: 0 }]}
+            >
+              <InputNumber min={0} step={1} style={{ width: "100%" }} placeholder="e.g. 1000" />
+            </Form.Item>
+          </Col>
+
+          <Col span={12}>
+            <Form.Item
+              name="spentAmount"
+              label="Current spent (optional)"
+              tooltip="For demos; later computed from transactions"
+              rules={[{ type: "number", min: 0 }]}
+            >
+              <InputNumber min={0} step={1} style={{ width: "100%" }} placeholder="e.g. 200" />
+            </Form.Item>
+          </Col>
+
+          {/* Alert thresholds */}
+          <Col span={24}>
+            <Form.Item label="Alert thresholds">
+              <AlertChips form={form} />
+            </Form.Item>
+
+            {/* Hidden field holds the numeric array for validation/submission */}
+            <Form.Item
+              name="alerts"
+              hidden
+              rules={[{ required: true, message: "Pick at least one threshold" }]}
+            >
+              <InputNumber hidden />
+            </Form.Item>
+          </Col>
+
+          <Col span={24}>
+            <Form.Item
+              name="notificationsEnabled"
+              label="Enable notifications"
+              valuePropName="checked"
+            >
+              <Switch />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </Modal>
+  );
+}
+
+/** Renders & binds categoryId/name only when kind === 'category' */
+function CategoryFields({ form }: { form: any }) {
+  const kind: Kind = Form.useWatch("kind", form);
+  if (kind !== "category") return null;
+
+  return (
+    <>
+      <Col span={12}>
+        <Form.Item
+          name="categoryId"
+          label="Category ID"
+          rules={[{ required: true, message: "Provide a category ID (e.g., 'groceries')" }]}
+        >
+          <Input placeholder="e.g. groceries" />
+        </Form.Item>
+      </Col>
+      <Col span={12}>
+        <Form.Item
+          name="categoryName"
+          label="Category name"
+          rules={[{ required: true, message: "Provide a category name" }]}
+        >
+          <Input placeholder="e.g. Groceries" />
+        </Form.Item>
+      </Col>
+    </>
+  );
+}
+
+/** Presets + custom adder + closable selected tags + reset */
+function AlertChips({ form }: { form: any }) {
+  const preset = [...DEFAULT_ALERTS];
+
+  const current: number[] = Form.useWatch("alerts", form) || [];
+  const setAlerts = (next: number[]) =>
+    form.setFieldsValue({ alerts: Array.from(new Set(next)).sort((a, b) => a - b) });
+
+  const toggle = (n: number) => {
+    const set = new Set(current);
+    set.has(n) ? set.delete(n) : set.add(n);
+    setAlerts([...set]);
+  };
+
+  const remove = (n: number) => setAlerts(current.filter((x) => x !== n));
+  const reset = () => setAlerts(preset);
+
+  return (
+    <Space direction="vertical" size={8} style={{ width: "100%" }}>
+      {/* Preset chips */}
+      <Space wrap>
+        {preset.map((n) => (
+          <Tag.CheckableTag key={n} checked={current.includes(n)} onChange={() => toggle(n)}>
+            {n}%
+          </Tag.CheckableTag>
+        ))}
+
+        {/* Custom adder */}
+        <InlineCustomPercent onAdd={(n) => setAlerts([...current, n])} />
+      </Space>
+
+      {/* Selected list (closable) */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <Typography.Text type="secondary">Selected:</Typography.Text>
+        {current.length ? (
+          current.map((n) => (
+            <Tag key={n} closable onClose={() => remove(n)}>
+              {n}%
+            </Tag>
+          ))
+        ) : (
+          <Typography.Text type="secondary">—</Typography.Text>
+        )}
+        <Tag color="blue" style={{ cursor: "pointer", marginLeft: 8 }} onClick={reset}>
+          Reset
+        </Tag>
+      </div>
+    </Space>
+  );
+}
+
+function InlineCustomPercent({ onAdd }: { onAdd: (n: number) => void }) {
+  const [value, setValue] = React.useState<string>("");
+
+  const commit = () => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return;
+    const clamped = Math.max(1, Math.min(200, Math.round(n))); // 1..200
+    onAdd(clamped);
+    setValue("");
+  };
+
+  return (
+    <Space.Compact>
+      <InputNumber
+        value={value as any}
+        min={1}
+        max={200}
+        placeholder="Custom %"
+        onChange={(v) => setValue(String(v ?? ""))}
+        onPressEnter={commit}
+        style={{ width: 120 }}
+      />
+      <Tag
+        color="default"
+        style={{ cursor: "pointer", display: "flex", alignItems: "center", padding: "0 12px" }}
+        onClick={commit}
+      >
+        Add
+      </Tag>
+    </Space.Compact>
+  );
+}
+
+function makeId(kind: Kind, yearMonth: string, categoryId?: string) {
+  return kind === "total" ? `total-${yearMonth}` : `${(categoryId || "cat").toLowerCase()}-${yearMonth}`;
+}
