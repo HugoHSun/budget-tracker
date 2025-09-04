@@ -1,6 +1,6 @@
 import React from "react";
 import { Button, Col, Divider, List, Popconfirm, Progress, Row, Space, Tag } from "antd";
-import { EditOutlined, DeleteOutlined, BellOutlined } from "@ant-design/icons";
+import { EditOutlined, DeleteOutlined, BellOutlined, WarningFilled } from "@ant-design/icons";
 import type { Budget } from "@/types/budget";
 
 type Props = {
@@ -78,8 +78,10 @@ export default function BudgetItemCard({ yearMonth, budget: b, onEdit, onDelete 
         </Col>
 
         <Col xs={24} md={10} style={{ textAlign: "center" }}>
+          {b.spentAmount > b.plannedAmount ?  <Progress type="dashboard" percent={p} format={() => <WarningFilled/>} status="exception"/> :
           <Progress type="dashboard" percent={p}/>
-          <div style={{ fontSize: 14, color: "#888", marginTop: 8 }}>Progress</div>
+          }
+          <div style={{ fontSize: 14, color: "#888", marginTop: 8 }}>Used</div>
         </Col>
       </Row>
 
