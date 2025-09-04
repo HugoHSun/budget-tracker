@@ -13,7 +13,7 @@ type Props = {
 export default function BudgetList({ summaries, onEdit, onDelete }: Props) {
   return (
     <Row gutter={[16, 16]}>
-      {summaries.map((s) => (
+      {summaries.filter(s => s.budgets.length !== 0).map((s) => (
         <Col key={s.yearMonth} xs={24} lg={12} xl={8}>
           <Card
             title={

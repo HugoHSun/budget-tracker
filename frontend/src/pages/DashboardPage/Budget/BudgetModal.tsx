@@ -68,7 +68,7 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
       okText="Save"
       onOk={() => form.submit()}
       onCancel={onCancel}
-      destroyOnClose
+      destroyOnHidden={true}
     >
       <Form
         form={form}
@@ -186,7 +186,7 @@ function CategoryFields({ form }: { form: any }) {
         <Form.Item
           name="categoryId"
           label="Category ID"
-          rules={[{ required: true, message: "Provide a category ID (e.g., 'groceries')" }]}
+          rules={[{ required: true, message: "Provide a category ID (e.g. 'groceries')" }]}
         >
           <Input placeholder="e.g. groceries" />
         </Form.Item>
