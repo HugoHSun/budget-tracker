@@ -150,11 +150,9 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
               <AlertChips form={form} />
             </Form.Item>
 
-            {/* Hidden field holds the numeric array for validation/submission */}
             <Form.Item
               name="alerts"
               hidden
-              rules={[{ required: true, message: "Pick at least one threshold" }]}
             >
               <InputNumber hidden />
             </Form.Item>
@@ -257,34 +255,59 @@ function AlertChips({ form }: { form: any }) {
 
 function InlineCustomPercent({ onAdd }: { onAdd: (n: number) => void }) {
   const [value, setValue] = React.useState<string>("");
+  const [error, setError] = React.useState<string | null>(null);
 
   const commit = () => {
     const n = Number(value);
-    if (!Number.isFinite(n)) return;
-    const clamped = Math.max(1, Math.min(200, Math.round(n))); // 1..200
-    onAdd(clamped);
+    if (!Number.isFinite(n)) return; // ignore empty/invalid
+
+    const rounded = Math.round(n);
+    if (rounded < 1 || rounded > 100) {
+      setError("Please enter a percentage between 1 and 100.");
+      return;
+    }
+
+    setError(null);
+    onAdd(rounded);
     setValue("");
   };
 
+  const outOfRange =
+    value !== "" &&
+    Number.isFinite(Number(value)) &&
+    (Number(value) < 1 || Number(value) > 100);
+
   return (
-    <Space.Compact>
-      <InputNumber
-        value={value as any}
-        min={1}
-        max={200}
-        placeholder="Custom %"
-        onChange={(v) => setValue(String(v ?? ""))}
-        onPressEnter={commit}
-        style={{ width: 120 }}
-      />
-      <Tag
-        color="default"
-        style={{ cursor: "pointer", display: "flex", alignItems: "center", padding: "0 12px" }}
-        onClick={commit}
+    <div style={{ width: 160 }}>
+      <Form.Item
+        validateStatus={outOfRange ? "error" : ""}
+        help={error}
+        style={{ marginBottom: 0 }}
       >
-        Add
-      </Tag>
-    </Space.Compact>
+        <Space.Compact>
+          <InputNumber
+            value={value as any}
+            status={outOfRange ? "error" : undefined}
+            placeholder="Custom %"
+            onChange={(v) => setValue(String(v ?? ""))}
+            onPressEnter={commit}
+            style={{ width: 120 }}
+          />
+          <Tag
+            color="default"
+            style={{
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              padding: "0 12px",
+            }}
+            onClick={commit}
+          >
+            Add
+          </Tag>
+        </Space.Compact>
+      </Form.Item>
+    </div>
   );
 }
 
