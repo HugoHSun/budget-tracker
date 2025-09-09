@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { Button, Form, Table, Row, Col, Space, Popconfirm, message } from "antd";
+import { Button, Form, Table, Row, Col, Space, Popconfirm, message, Layout } from "antd";
 import { RiDeleteBin2Line, RiEdit2Line } from "react-icons/ri";
 import AddExpenseModal from "./AddExpense";
 import { PlusOutlined } from '@ant-design/icons';
+
+import '../Subpage.css';
 
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -35,7 +37,7 @@ export default function ExpenseManagement() {
 
   return (
     <>
-			<div>
+			<Layout className="subpageLayout">
 				<Row justify="space-between" align="middle" style={{ marginBottom: 50 }}>
 					<Col>
 						<h2 style={{ margin: 0 }}>💸 Expense Management </h2>
@@ -101,7 +103,7 @@ export default function ExpenseManagement() {
 					]}
 					rowKey={(record, index) => index}
 				/>
-			</div>
+			</Layout>
     </>
 			
   );

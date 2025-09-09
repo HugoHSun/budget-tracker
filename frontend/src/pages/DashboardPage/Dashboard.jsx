@@ -13,8 +13,9 @@ import { Button, Layout, Menu, theme } from 'antd';
 const { Header, Sider, Content } = Layout;
 
 // dashboard pages
-import DashboardHome from './DashboardHome.jsx';
+import DashboardHome from './Home/DashboardHome.jsx';
 import SavingGoals from './SavingGoals/SavingGoals.jsx';
+import AppLogo from '../../components/AppLogo/AppLogo.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
 import BudgetPage from './Budget/BudgetPage';
 
@@ -27,7 +28,7 @@ const Dashboard = () => {
   } = theme.useToken();
 
   const pages = [
-    { key: '1', component: <DashboardHome /> },
+    { key: '1', component: <DashboardHome setActiveKey={setActiveKey}/> },
     { key: '2', component: <ExpenseManagement /> },
     { key: '3', component: <h2>Spending Analysis Page (to be implemented)</h2> },
     { key: '4', component: <BudgetPage /> },
@@ -43,6 +44,7 @@ const Dashboard = () => {
           theme="dark"
           mode="inline"
           defaultSelectedKeys={['1']}
+          selectedKeys={[activeKey]}
           onClick={(e) => setActiveKey(e.key)}
           items={[
             {
@@ -91,11 +93,11 @@ const Dashboard = () => {
               marginLeft: '0',
             }}
           />
+          <AppLogo /> 
         </Header>
         <Content
           style={{
             margin: '24px 16px',
-            padding: 24,
             minHeight: "calc(100vh - 112px)", // header (64px) + margin (24px top + 24px bottom)
             background: colorBgContainer,
             borderRadius: borderRadiusLG,

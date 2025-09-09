@@ -1,0 +1,29 @@
+.dashboard-card {
+  border-radius: 12;
+}
+
+.quick-action-button {
+  height: 100%;
+  padding: 16px;
+  border-radius: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.quick-action-button-content {
+  display: grid;
+  grid-template-rows: auto auto;
+  justify-content: center;
+  align-items: center;
+}
+
+.quick-action-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.quick-action-label {
+  font-size: 14px;
+}

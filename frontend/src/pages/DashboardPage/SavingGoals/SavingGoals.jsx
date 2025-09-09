@@ -60,7 +60,7 @@ const SavingGoals = () => {
 
   const filteredData = data.filter(goal => {
     if (filter === 'active') {
-      return (new Date(goal.end_date) >= today && goal.current_amount < goal.target) || goal.end_date === null;
+      return (new Date(goal.end_date) >= today && goal.current_amount < goal.target) || (goal.end_date === null && goal.current_amount < goal.target);
     } else if (filter === 'completed') {
       return goal.current_amount >= goal.target;
     }
@@ -119,24 +119,6 @@ const SavingGoals = () => {
     }
   ]
 
-  const contentStyle = {
-    minHeight: 120,
-    backgroundColor: '#fff',
-  };
-
-  const siderStyle = {
-    textAlign: 'center',
-    lineHeight: '120px',
-    backgroundColor: '#fff',
-  };
-    
-  const layoutStyle = {
-    borderRadius: 8,
-    overflow: 'hidden',
-    width: 'calc(100% - 8px)', // 50% width minus half the gap
-    maxWidth: 'calc(100% - 8px)', // Ensure it doesn't exceed 50%
-  }
-
   const handleOk = () => {
     form.validateFields()
       .then(values => {
@@ -170,18 +152,18 @@ const SavingGoals = () => {
   }
 
   return (
-    <>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 50 }}>
+    <Layout className="subpageLayout">
+      <Row justify="space-between" align="middle" className="saving-goals-header">
         <Col>
-          <h2 style={{ margin: 0 }}>🏆 Saving Goals</h2>
+          <h2 className="saving-goals-title">🏆 Saving Goals</h2>
         </Col>
         <Col>
-          <button onClick={() => setShowAddGoalModal(true)} style={{ color: 'blue', background: 'white'}}><PlusOutlined/> Add Goal</button>
+          <button onClick={() => setShowAddGoalModal(true)} className="add-goal-btn"><PlusOutlined/> Add Goal</button>
         </Col>
       </Row>
       {data.length === 0 ? <p className="description">No saving goals set</p> :
         <>
-          <Space>
+          <Space className="filter-buttons">
             <Button 
               type={filter === 'all' ? 'primary' : 'default'}
               style={{ marginBottom: 16 }}
@@ -230,9 +212,9 @@ const SavingGoals = () => {
               }
 
               return (
-                <Layout style={layoutStyle}>
+                <Layout className="goal-details-layout">
                   <Layout>
-                    <Content style={contentStyle}>
+                    <Content className="goal-details-content">
                       <h2>{selectedGoal.name}</h2>
                       <p className='description'>{selectedGoal.description}</p>
                       <table>
@@ -244,7 +226,7 @@ const SavingGoals = () => {
                         </tbody>
                       </table>
                     </Content>
-                    <Sider width="25%" style={siderStyle}>
+                    <Sider width="25%" className="goal-details-sider">
                     <Progress
                       type="circle"
                       percent={(( selectedGoal.current_amount / selectedGoal.target) * 100).toFixed(0)}
@@ -295,7 +277,7 @@ const SavingGoals = () => {
               defaultValue='1'
               min="0"
               step="0.01"
-              precision={2}
+              precision={4}
             />
           </Form.Item>
           <Form.Item
@@ -310,7 +292,7 @@ const SavingGoals = () => {
           </Form.Item>
         </Form>        
       </Modal>
-    </>
+    </Layout>
   );
 };
 

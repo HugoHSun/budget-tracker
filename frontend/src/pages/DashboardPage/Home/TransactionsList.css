@@ -1,0 +1,24 @@
+/* transactions list */
+.transaction-item {
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.transaction-category {
+  font-weight: 500;
+  margin: 0;
+  text-align: left;
+}
+
+.transaction-date {
+  font-size: 13px;
+  margin: 0;
+  text-align: left;
+  color: gray;
+}
+
+.transaction-amount {
+  font-weight: 600;
+  margin: 0;
+}

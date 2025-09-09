@@ -1,0 +1,9 @@
+.budget-list-item {
+  display: grid;
+  grid-template-rows: auto auto;
+  width: 100%;
+}
+.budget-list-item-content {
+  display: flex;
+  justify-content: space-between;
+}

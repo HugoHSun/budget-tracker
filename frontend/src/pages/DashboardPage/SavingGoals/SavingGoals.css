@@ -1,6 +1,54 @@
+/* Row heading area */
+.saving-goals-header {
+  margin-bottom: 50px;
+}
+
+/* Page title */
+.saving-goals-title {
+  margin: 0;
+}
+
+/* Add Goal button */
+.add-goal-btn {
+  color: blue;
+  background: white;
+  /* border-radius: 6px;
+  padding: 4px 12px;
+  cursor: pointer; */
+}
+
+/* Filter button group */
+.filter-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+
+/* Goal description */
 .description {
   font-size: 1em;
   color: #666;
   margin-top: 4px;
   font-style: italic;
+}
+
+/* Goal Modal Content Layout */
+.goal-details-layout {
+  border-radius: 8px;
+  overflow: hidden;
+  width: calc(100% - 8px);
+  max-width: calc(100% - 8px);
+}
+
+.goal-details-content {
+  min-height: 120px;
+  background-color: #fff;
+  /* padding: 16px; */
+}
+
+.goal-details-sider {
+  text-align: center;
+  line-height: 120px;
+  background-color: #fff;
 }

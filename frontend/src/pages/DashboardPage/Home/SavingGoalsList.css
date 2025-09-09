@@ -1,0 +1,40 @@
+.goal-item {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.goal-name {
+  font-weight: 500;
+}
+
+.goal-days {
+  font-size: 13px;
+}
+
+.goal-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-amounts {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  width: 100%;
+}
+
+.goal-progress {
+  font-size: 12px;
+  margin: 0;
+  text-align: left;
+}

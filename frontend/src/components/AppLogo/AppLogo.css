@@ -1,0 +1,12 @@
+.gradientBox {
+  background: linear-gradient(to bottom, #0022ff, #bb00ff); /* Blue to Purple */
+  color: white;
+  text-align: center;
+  padding: 5px;
+  border-radius: 10%;
+  font-weight: bold;
+  font-size: 1.2em;
+  width: 30px;
+  height: 30px;
+  display: flex;
+}
