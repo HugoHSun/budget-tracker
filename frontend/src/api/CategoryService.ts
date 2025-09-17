@@ -1,16 +1,22 @@
 import api from "./http-route"
 
 class CategoryService {
-  getAllByUser(userId) {
-    return api.get(`/categories/${userId}`)
+  getAllByUser(userId?: number) {
+    return api.get("/categories", {
+      params: userId ? { userId } : {},
+    });
   }
 
-  create(userId, data) {
-    return api.post(`/categories/${userId}`, data);
+  create(userId: number | undefined, data) {
+    return api.post("/categories", {
+      params: userId ? { userId } : {},
+    });
   }
 
-  delete(userId, id) {
-    return api.delete(`categories/${userId}/${id}`)
+  delete(userId: number | undefined, id: number) {
+    return api.delete("/categories/id", {
+      params: { id, ...(userId ? { userId } : {}) },
+    });
   }
 }
 

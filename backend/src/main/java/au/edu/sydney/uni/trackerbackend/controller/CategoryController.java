@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/categories")
-
+@CrossOrigin(origins = "http://localhost:5173")
 //FOR now, since login and user are not implemented yet, I'll omit {userId} from the url above
 public class CategoryController {
     private final CategoryService categoryService;
