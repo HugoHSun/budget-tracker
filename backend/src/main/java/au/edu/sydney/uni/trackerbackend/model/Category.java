@@ -22,4 +22,11 @@ public class Category extends BaseModel {
     // Soft delete / hide from selection without breaking FK constraints
     @Column(nullable = false)
     private boolean isActive = true;
+
+    public Category(User user, String name, String icon, Boolean isActive) {
+        this.user = user;
+        this.name = name;
+        this.icon = icon;
+        this.isActive = isActive;
+    }
 }
