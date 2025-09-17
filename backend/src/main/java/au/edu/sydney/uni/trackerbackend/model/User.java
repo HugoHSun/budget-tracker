@@ -31,4 +31,12 @@ public class User extends BaseModel {
      */
     @Column(nullable = false, length = 100)
     private String passwordHash;
+
+    public User(String email, String firstName, String lastName, String currencyCode, String passwordHash) {
+        this.email = email;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.currencyCode = currencyCode;
+        this.passwordHash = passwordHash;
+    }
 }

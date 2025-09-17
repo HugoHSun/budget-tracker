@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button, Form, Table, Row, Col, Space, Popconfirm, message, Layout } from "antd";
 import { RiDeleteBin2Line, RiEdit2Line } from "react-icons/ri";
 import AddExpenseModal from "./AddExpense";
 import { PlusOutlined } from '@ant-design/icons';
+import TransactionService from '@/api/TransactionService.ts'
+import CategoryService from "@/api/CategoryService.js";
 
 import '../Subpage.css';
 
@@ -10,6 +12,34 @@ export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [expenses, setExpenses] = useState([]);
 	const [expenseToEdit, setEditingExpense] = useState(null);
+  const [categories, setCategories] = useState([]);
+
+  const fetchCategories = async() => {
+    try {
+      const res = await CategoryService.getAllByUser(null);
+      setCategories(res.data);
+    } catch(err) {
+      console.error("Failed to fetch categories:", err);
+    }
+  }
+
+	const fetchTransactions = async() => {
+		try {
+
+      //NOTE: i manually created a user in the database, ID = 3.
+			const res = await TransactionService.getAll(3);
+			setExpenses(res.data);
+		} catch (error) {
+			console.error("Failed to fetch transactions for Expense page:", error);
+		}
+	}
+
+
+  //Fetch the categories and transactions
+	useEffect(() => {
+    fetchCategories();
+		fetchTransactions();
+	}, []);
 
 	// add/edit handler
   const handleAddExpense = (expense) => {
@@ -25,7 +55,7 @@ export default function ExpenseManagement() {
 		} else {
 			setExpenses([...expenses, expense]);
 			message.success("Expense added successfully");
-		} 
+		}
   };
 
 	// delete handler
@@ -43,14 +73,14 @@ export default function ExpenseManagement() {
 						<h2 style={{ margin: 0 }}>💸 Expense Management </h2>
 					</Col>
 					<Col>
-						<button 
+						<button
 							onClick={() => {
 								setEditingExpense(null);
 								setIsModalOpen(true);
-							}} 
+							}}
 							style={{ color: 'blue', background: 'white'}}
 						>
-							<PlusOutlined/> Add Expense 
+							<PlusOutlined/> Add Expense
 						</button>
 					</Col>
 				</Row>
@@ -59,6 +89,7 @@ export default function ExpenseManagement() {
 					open={isModalOpen}
 					onClose={() => setIsModalOpen(false)}
 					onAdd={handleAddExpense}
+          categories={categories}
 					initialValues={expenseToEdit !== null ? expenses[expenseToEdit] : null}
 				/>
 
@@ -66,15 +97,15 @@ export default function ExpenseManagement() {
 					style={{ marginTop: 20 }}
 					dataSource={expenses}
 					columns={[
-						{ 
+						{
 							title: "Amount",
 							dataIndex: "amount",
 							key: "amount",
 							render: (value) => `$${value}`
 						},
-						{ title: "Category", dataIndex: "category", key: "category" },
+						{ title: "Category", dataIndex: "category", key: "category", render: (c) => c.name },
 						{ title: "Date", dataIndex: "date", key: "date" },
-						{ title: "Notes", dataIndex: "notes", key: "notes" },
+						{ title: "Notes", dataIndex: "note", key: "note" },
 						{ title: '',
 							key: 'action',
 							render: (_, __, index) => (
@@ -105,6 +136,6 @@ export default function ExpenseManagement() {
 				/>
 			</Layout>
     </>
-			
+
   );
 }

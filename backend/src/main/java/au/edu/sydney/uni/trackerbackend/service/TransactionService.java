@@ -1,0 +1,53 @@
+package au.edu.sydney.uni.trackerbackend.service;
+
+import au.edu.sydney.uni.trackerbackend.dto.TransactionDTO;
+import au.edu.sydney.uni.trackerbackend.errors.NegativeAmountException;
+import au.edu.sydney.uni.trackerbackend.model.Transaction;
+import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
+import au.edu.sydney.uni.trackerbackend.repository.TransactionRepository;
+import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+public class TransactionService {
+    private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
+    private final TransactionRepository transactionRepository;
+
+    @Autowired
+    public TransactionService(UserRepository userRepository, CategoryRepository categoryRepository, TransactionRepository transactionRepository) {
+        this.userRepository = userRepository;
+        this.categoryRepository = categoryRepository;
+        this.transactionRepository = transactionRepository;
+    }
+
+    @Transactional
+    public TransactionDTO createTransaction(Long userId, Long categoryId, LocalDate date, BigDecimal amount, String note) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new NegativeAmountException("Amount must be greater than zero");
+        }
+
+        Transaction transaction = new Transaction(userRepository.getReferenceById(userId), categoryRepository.getReferenceById(categoryId), date, amount, note);
+        transaction = transactionRepository.save(transaction);
+        return new TransactionDTO(transaction);
+    }
+
+    @Transactional
+    public List<TransactionDTO> getAllTransactions(Long userId) {
+        List<Transaction> transList = transactionRepository.findByUser(userRepository.findById(userId));
+        return transList.stream()
+            .map(TransactionDTO::new).toList();
+    }
+
+    @Transactional
+    public void deleteTransaction(Long transactionId) {
+        transactionRepository.deleteById(transactionId);
+    }
+}

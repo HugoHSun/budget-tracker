@@ -26,4 +26,12 @@ public class Transaction extends BaseModel {
     private BigDecimal amount;
 
     private String note;
+
+    public Transaction(User user, Category category, LocalDate date, BigDecimal amount, String note) {
+        this.user = user;
+        this.category = category;
+        this.date = date;
+        this.amount = amount;
+        this.note = note;
+    }
 }

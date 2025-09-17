@@ -1,8 +1,9 @@
 import { Modal, Form, Input, DatePicker, Select, InputNumber, Button } from "antd";
 import dayjs from "dayjs";
 import { useEffect } from "react";
+import TransactionService from '../../../api/TransactionService.ts'
 
-export default function AddExpenseModal({ open, onClose, onAdd, initialValues }) {
+export default function AddExpenseModal({ open, onClose, onAdd, categories, initialValues }) {
   const [form] = Form.useForm();
    useEffect(() => {
     if (open) {
@@ -20,13 +21,19 @@ export default function AddExpenseModal({ open, onClose, onAdd, initialValues })
   const handleOk = async () => {
     try {
       const values = await form.validateFields();
-      console.log("✅ Form Values:", values);
+      const payload = {
+        categoryId: values.category,
+        date: values.date?.format("YYYY-MM-DD"),
+        amount: values.amount,
+        note: values.note,
+      }
+      console.log("✅ Form Values:", payload);
+
+      //NOTE: i manually created a user in the database, ID = 3.
+      const res = await TransactionService.create(3, payload);
 
       // Add the new expense:
-      onAdd({
-        ...values,
-        date: values.date.format("YYYY-MM-DD"),
-      });
+      onAdd(res.data);
 
       form.resetFields();
       onClose();
@@ -76,9 +83,11 @@ export default function AddExpenseModal({ open, onClose, onAdd, initialValues })
         >
           {/* TODO: retrieve the Category list for current user id */}
           <Select>
-            <Select.Option value="Groceries">Groceries</Select.Option>
-            <Select.Option value="Transport">Transport</Select.Option>
-            <Select.Option value="Entertainment">Entertainment</Select.Option>
+            {categories.map((c) => (
+              <Select.Option key={c.id} value={c.id}>
+                {c.name}
+              </Select.Option>
+            ))}
           </Select>
         </Form.Item>
 
@@ -93,7 +102,7 @@ export default function AddExpenseModal({ open, onClose, onAdd, initialValues })
           />
         </Form.Item>
 
-        <Form.Item name="notes" label="Notes">
+        <Form.Item name="note" label="Notes">
           <Input.TextArea />
         </Form.Item>
       </Form>
