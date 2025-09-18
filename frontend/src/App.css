@@ -48,18 +48,31 @@
   align-items: center;
   justify-content: center;
   scroll-snap-align: start;
+  background-image: url("./assets/landingPageBackground.png");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center center;
 }
 
 .home-section {
-  background: #f0f2f5;
+  background-color: #f0f2f5;
+  padding-left: 200px;
+  align-items:flex-start;
+  text-align: left;
 }
 
-.features-section {
-  background: #ffffff;
+.home-section p {
+  text-align: left;
+}
+
+.features-section{
+  background-color: rgba(255,255,255,0.6);
+  background-image: url("./assets/landingPageBackground.png");
+  background-blend-mode: lighten;
 }
 
 .joinus-section {
-  background: #fafafa;
+  background-color: #fafafa;
 }
 
 .btn-group {
@@ -68,7 +81,7 @@
   margin-top: 20px;
 }
 
-.section p {
+.features-section .joinus-section p {
   max-width: 60%;
   text-align: center;
 }

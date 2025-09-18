@@ -20,9 +20,9 @@ function LandingPage() {
 
       {/* Home Section */}
       <Element name="home" className="section home-section">
-        <h1>Welcome to <br/>your Personal Finance & Budget Tracker</h1>
+        <h1>Your Personal Finance & Budget Tracker</h1>
         <p>Take control of your financial well-being.
-          Our platform helps you mange expenses, track budgets, and stay on top of your saving goals with ease.</p>
+          Our platform helps you mange expenses, <br></br>track budgets, and stay on top of your saving goals with ease.</p>
       </Element>
 
       {/* Features Section */}
