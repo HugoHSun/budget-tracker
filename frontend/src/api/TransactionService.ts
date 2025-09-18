@@ -8,6 +8,10 @@ class TransactionService {
     create(userId, data) {
         return api.post(`/transactions/${userId}`, data);
     }
+
+    delete(userId, id) {
+      return api.delete(`transactions/${userId}/${id}`)
+    }
 }
 
 export default new TransactionService();

@@ -59,9 +59,17 @@ export default function ExpenseManagement() {
   };
 
 	// delete handler
-	const handleDelete = (index) => {
-    setExpenses((prev) => prev.filter((_, i) => i !== index));
-		message.info("Expense deleted");
+	const handleDelete = async(index) => {
+    try {
+      //use mock user for now
+      await TransactionService.delete(3, index.id);
+      setExpenses((prev) => prev.filter((exp) => exp.id !== index.id));
+      message.info("Expense deleted");
+    } catch (err){
+      console.error("Error deleting expense: ", index.id);
+      console.error(err.message);
+    }
+
 
   };
 
@@ -108,17 +116,17 @@ export default function ExpenseManagement() {
 						{ title: "Notes", dataIndex: "note", key: "note" },
 						{ title: '',
 							key: 'action',
-							render: (_, __, index) => (
+							render: (record) => (
 								<Space size="middle">
 									<Button type="link" icon={<RiEdit2Line size='2em'/>}
 										onClick={() => {
-											setEditingExpense(index);
+											setEditingExpense(record);
 											setIsModalOpen(true);
 										}}
 									/>
 									<Popconfirm
                     title="Are you sure to delete this expense?"
-                    onConfirm={() => handleDelete(index)}
+                    onConfirm={() => handleDelete(record)}
                     okText="Yes"
                     cancelText="No"
                   >
@@ -132,7 +140,7 @@ export default function ExpenseManagement() {
 							),
 						}
 					]}
-					rowKey={(record, index) => index}
+					rowKey={(record) => record.id}
 				/>
 			</Layout>
     </>

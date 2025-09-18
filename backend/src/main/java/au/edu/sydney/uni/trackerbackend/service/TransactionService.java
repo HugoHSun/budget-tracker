@@ -9,7 +9,6 @@ import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -47,7 +46,12 @@ public class TransactionService {
     }
 
     @Transactional
-    public void deleteTransaction(Long transactionId) {
+    public void deleteTransaction(Long userId, Long transactionId) {
+        //Check if userId matches:
+        Transaction transaction = transactionRepository.getReferenceById(transactionId);
+        if (!transaction.getUser().getId().equals(userId)) {
+            throw new RuntimeException("User does not have this transaction");
+        }
         transactionRepository.deleteById(transactionId);
     }
 }

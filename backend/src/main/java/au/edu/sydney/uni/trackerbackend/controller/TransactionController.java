@@ -40,8 +40,8 @@ public class TransactionController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        transactionService.deleteTransaction(id);
+    public void delete(@PathVariable Long userId, @PathVariable Long id) {
+        transactionService.deleteTransaction(userId, id);
     }
 
     public static class CreateTransactionRequest {
