@@ -33,14 +33,14 @@ export default function AddExpenseModal({ open, onClose, onAdd, categories, init
       }
       console.log("✅ Form Values:", payload);
 
+      // get userId from jwt token - manually create a user in database and replace the value of userId to test
+      let userId = 4;
       //If Editing Existing Transaction:
       let res;
       if (initialValues && initialValues.id) {
-        //NOTE: i manually created a user in the database, ID = 3.
-        res = await TransactionService.update(3, initialValues.id, payload);
+        res = await TransactionService.update(userId, initialValues.id, payload);
       } else { //Create New Transaction
-        //NOTE: i manually created a user in the database, ID = 3.
-        res = await TransactionService.create(3, payload);
+        res = await TransactionService.create(userId, payload);
       }
 
       // Edit expense / Add the new expense:

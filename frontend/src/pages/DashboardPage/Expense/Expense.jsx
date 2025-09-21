@@ -23,11 +23,12 @@ export default function ExpenseManagement() {
     }
   }
 
+	let userId = 4;
+	//TO TEST: manually create a user in the database, and replace userID 
+
 	const fetchTransactions = async() => {
 		try {
-
-      //NOTE: i manually created a user in the database, ID = 3.
-			const res = await TransactionService.getAll(3);
+			const res = await TransactionService.getAll(userId);
 			setExpenses(res.data);
 		} catch (error) {
 			console.error("Failed to fetch transactions for Expense page:", error);
@@ -62,7 +63,7 @@ export default function ExpenseManagement() {
 	const handleDelete = async(index) => {
     try {
       //use mock user for now
-      await TransactionService.delete(3, index.id);
+      await TransactionService.delete(userId, index.id);
       setExpenses((prev) => prev.filter((exp) => exp.id !== index.id));
       message.info("Expense deleted");
     } catch (err){
