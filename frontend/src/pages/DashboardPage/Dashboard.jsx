@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
 import { FaChartPie } from "react-icons/fa6";
+
+
+import { MdCategory } from "react-icons/md";
+
+
 import { GoGoal } from "react-icons/go";
 import {
   MenuFoldOutlined,
@@ -12,12 +17,15 @@ import {
 import { Button, Layout, Menu, theme } from 'antd';
 const { Header, Sider, Content } = Layout;
 
+
 // dashboard pages
 import DashboardHome from './Home/DashboardHome.jsx';
 import SavingGoals from './SavingGoals/SavingGoals.jsx';
 import AppLogo from '../../components/AppLogo/AppLogo.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
 import BudgetPage from './Budget/BudgetPage';
+import Categories from './Categories/Categories';
+
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -27,6 +35,7 @@ const Dashboard = () => {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
 
+
   const pages = [
     { key: '1', component: <DashboardHome setActiveKey={setActiveKey}/> },
     { key: '2', component: <ExpenseManagement /> },
@@ -34,7 +43,9 @@ const Dashboard = () => {
     { key: '4', component: <BudgetPage /> },
     { key: '5', component: <SavingGoals /> },
     { key: '6', component: <h2>Settings Page (to be implemented)</h2> },
+    { key: '7', component: <Categories /> },
   ];
+
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -77,6 +88,11 @@ const Dashboard = () => {
               icon: <SettingOutlined />,
               label: 'Setting',
             },
+            {
+              key: '7',
+              icon: <MdCategory />,
+              label: 'Categories',
+            },
           ]}
         />
       </Sider>
@@ -93,7 +109,7 @@ const Dashboard = () => {
               marginLeft: '0',
             }}
           />
-          <AppLogo /> 
+          <AppLogo />
         </Header>
         <Content
           style={{
@@ -109,5 +125,6 @@ const Dashboard = () => {
     </Layout>
   );
 };
+
 
 export default Dashboard;
