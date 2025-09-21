@@ -5,7 +5,9 @@ import au.edu.sydney.uni.trackerbackend.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
-    List<Transaction> findByUser(User user);
+    List<Transaction> findByUser(Optional<User> user);
+    Optional<Transaction> findByUserIdAndId(Long userId, Long id);
 }

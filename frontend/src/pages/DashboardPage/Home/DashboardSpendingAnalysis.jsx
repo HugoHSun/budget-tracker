@@ -1,14 +1,17 @@
 import { Pie } from '@ant-design/charts'
 
-export const SpendingByCategoryPieChart = ({transactions}) => {
+export const SpendingByCategoryPieChart = ({transactions, categories}) => {
   const categoryTotals = {};
   transactions.forEach(expense => {
-    categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + expense.amount;
+    categoryTotals[expense.category.id] = (categoryTotals[expense.category.id] || 0) + expense.amount;
   })
 
   let spending = [];
   Object.keys(categoryTotals).forEach(key => {
-    spending.push({category: key, spent: categoryTotals[key]})
+    let category = categories.find(
+      (c) => c.id === Number(key)
+    );
+    spending.push({category: category?.name, spent: categoryTotals[key]})
   })
 
   const config = {

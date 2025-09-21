@@ -28,7 +28,7 @@ export const TransactionsList = ({transactions, categories}) => {
       }}
       renderItem={(expense) => {
         const category = categories.find(
-          (c) => c.category_id === expense.category_id
+          (c) => c.id === expense.category.id
         );
         return (
           <List.Item
@@ -38,7 +38,7 @@ export const TransactionsList = ({transactions, categories}) => {
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ fontSize: 24 }}>{category?.icon}</div>
               <div>
-                <p className="transaction-category">{category?.category}</p>
+                <p className="transaction-category">{category?.name}</p>
                 <p className="transaction-date">{formatDate(expense.date)}</p>
               </div>
             </div>
