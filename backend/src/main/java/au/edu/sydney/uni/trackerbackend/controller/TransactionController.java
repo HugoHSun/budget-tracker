@@ -40,8 +40,15 @@ public class TransactionController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long userId, @PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long userId, @PathVariable Long id) {
         transactionService.deleteTransaction(userId, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionDTO> update(@PathVariable Long userId, @PathVariable Long id, @RequestBody CreateTransactionRequest request) {
+        TransactionDTO trans = transactionService.updateTransaction(id, userId, request.categoryId, request.date, request.amount, request.note);
+        return ResponseEntity.ok(trans);
     }
 
     public static class CreateTransactionRequest {

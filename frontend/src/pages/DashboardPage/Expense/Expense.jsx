@@ -46,8 +46,8 @@ export default function ExpenseManagement() {
 		// if editing:
 		if (expenseToEdit !== null) {
 			//update existing expense:
-			const updatedExpenses = expenses.map((exp, index) =>
-        index === expenseToEdit ? expense : exp
+			const updatedExpenses = expenses.map((exp) =>
+        exp.id === expenseToEdit.id ? expense : exp
       );
 			setExpenses(updatedExpenses);
 			setEditingExpense(null);
@@ -98,7 +98,7 @@ export default function ExpenseManagement() {
 					onClose={() => setIsModalOpen(false)}
 					onAdd={handleAddExpense}
           categories={categories}
-					initialValues={expenseToEdit !== null ? expenses[expenseToEdit] : null}
+					initialValues={expenseToEdit}
 				/>
 
 				<Table
@@ -120,7 +120,9 @@ export default function ExpenseManagement() {
 								<Space size="middle">
 									<Button type="link" icon={<RiEdit2Line size='2em'/>}
 										onClick={() => {
+                      console.log(record);
 											setEditingExpense(record);
+                      console.log(expenseToEdit);
 											setIsModalOpen(true);
 										}}
 									/>

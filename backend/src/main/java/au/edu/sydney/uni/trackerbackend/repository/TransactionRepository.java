@@ -9,4 +9,5 @@ import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
     List<Transaction> findByUser(Optional<User> user);
+    Optional<Transaction> findByUserIdAndId(Long userId, Long id);
 }

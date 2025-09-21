@@ -1,18 +1,22 @@
 import { Modal, Form, Input, DatePicker, Select, InputNumber, Button } from "antd";
 import dayjs from "dayjs";
 import { useEffect } from "react";
-import TransactionService from '../../../api/TransactionService.ts'
+import TransactionService from '@/api/TransactionService.ts'
 
 export default function AddExpenseModal({ open, onClose, onAdd, categories, initialValues }) {
   const [form] = Form.useForm();
    useEffect(() => {
     if (open) {
+      console.log("initial values is", initialValues);
       if (initialValues) {
+        console.log("initial values", initialValues);
         form.setFieldsValue({
           ...initialValues,
+          category: initialValues.category?.id,
           date: initialValues.date ? dayjs(initialValues.date) : dayjs(),
         })
       } else {
+        console.log("no initial value");
         form.resetFields();
       }
     }
@@ -29,12 +33,18 @@ export default function AddExpenseModal({ open, onClose, onAdd, categories, init
       }
       console.log("✅ Form Values:", payload);
 
-      //NOTE: i manually created a user in the database, ID = 3.
-      const res = await TransactionService.create(3, payload);
+      //If Editing Existing Transaction:
+      let res;
+      if (initialValues && initialValues.id) {
+        //NOTE: i manually created a user in the database, ID = 3.
+        res = await TransactionService.update(3, initialValues.id, payload);
+      } else { //Create New Transaction
+        //NOTE: i manually created a user in the database, ID = 3.
+        res = await TransactionService.create(3, payload);
+      }
 
-      // Add the new expense:
+      // Edit expense / Add the new expense:
       onAdd(res.data);
-
       form.resetFields();
       onClose();
 
@@ -81,7 +91,6 @@ export default function AddExpenseModal({ open, onClose, onAdd, categories, init
           label="Category"
           rules={[{ required: true, message: "Please select a category!" }]}
         >
-          {/* TODO: retrieve the Category list for current user id */}
           <Select>
             {categories.map((c) => (
               <Select.Option key={c.id} value={c.id}>

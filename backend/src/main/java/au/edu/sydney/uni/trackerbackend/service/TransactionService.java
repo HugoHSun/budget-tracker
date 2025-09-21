@@ -2,6 +2,7 @@ package au.edu.sydney.uni.trackerbackend.service;
 
 import au.edu.sydney.uni.trackerbackend.dto.TransactionDTO;
 import au.edu.sydney.uni.trackerbackend.errors.NegativeAmountException;
+import au.edu.sydney.uni.trackerbackend.errors.TransactionNotFound;
 import au.edu.sydney.uni.trackerbackend.model.Transaction;
 import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
 import au.edu.sydney.uni.trackerbackend.repository.TransactionRepository;
@@ -48,10 +49,28 @@ public class TransactionService {
     @Transactional
     public void deleteTransaction(Long userId, Long transactionId) {
         //Check if userId matches:
-        Transaction transaction = transactionRepository.getReferenceById(transactionId);
-        if (!transaction.getUser().getId().equals(userId)) {
-            throw new RuntimeException("User does not have this transaction");
-        }
-        transactionRepository.deleteById(transactionId);
+        Transaction transaction = transactionRepository.findByUserIdAndId(userId, transactionId)
+            .orElseThrow(() -> new TransactionNotFound(
+                "Transaction " + transactionId + " not found for user " + userId));
+
+        transactionRepository.delete(transaction);
+    }
+
+    @Transactional
+    public TransactionDTO updateTransaction(Long transactionId, Long userId, Long categoryId, LocalDate date, BigDecimal amount, String note) {
+        //Check if userId matches:
+        Transaction transaction = transactionRepository.findByUserIdAndId(userId, transactionId)
+            .orElseThrow(() -> new TransactionNotFound(
+                "Transaction " + transactionId + " not found for user " + userId));
+
+
+        //update fields:
+        transaction.setCategory(categoryRepository.getReferenceById(categoryId));
+        transaction.setDate(date);
+        transaction.setAmount(amount);
+        transaction.setNote(note);
+
+        transaction = transactionRepository.save(transaction);
+        return new TransactionDTO(transaction);
     }
 }
