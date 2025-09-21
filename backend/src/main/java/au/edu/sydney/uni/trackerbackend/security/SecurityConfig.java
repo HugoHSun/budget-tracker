@@ -49,6 +49,8 @@ public class SecurityConfig {
                 // Transcations and Categories (TEMPORARY open for testing)
                 .requestMatchers("/api/transactions/**").permitAll()
                 .requestMatchers("/api/categories/**").permitAll()
+                // Web socket
+                .requestMatchers("/ws/**").permitAll()
                 // Everything else requires JWT
                 .anyRequest().authenticated()
             )

@@ -1,9 +1,13 @@
 import React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Client } from "@stomp/stompjs";
 import { Layout, Card, Row, Col, Typography, Table, Select, Button, Progress, List } from 'antd';
 import dayjs from 'dayjs'; 
 
 import { isSameWeek, isSameMonth, isSameYear } from '@/utils/dateCheck';
+
+import TransactionService from '@/api/TransactionService';
+import CategoryService from '@/api/CategoryService';
 
 import { TransactionsList } from './DashboardTransactionsList';
 import { SavingGoalsList } from './DashboardSavingGoalsList';
@@ -15,30 +19,6 @@ const { Content } = Layout;
 const { Title, Text } = Typography;
 const { Option } = Select;
 
-// mock data - to be replaced with API call
-let transactions = [
-  { transaction_id: 1, date: '2024-10-01', notes: 'Grocery Shopping', amount: 150.75, category_id: 1, category: 'Food' },
-  { transaction_id: 2, date: '2024-10-03', notes: 'Electricity Bill', amount: 60.50, category_id: 2, category: 'Utilities' },
-  { transaction_id: 3, date: '2025-02-05', notes: 'Movie Night', amount: 30.00, category_id: 3, category: 'Entertainment' },
-  { transaction_id: 4, date: '2025-03-07', notes: 'Dining Out', amount: 80.20, category_id: 1, category: 'Food' },
-  { transaction_id: 5, date: '2025-06-10', notes: 'Internet Bill', amount: 45.00, category_id: 2, category: 'Utilities' },
-  { transaction_id: 6, date: '2025-09-01', notes: 'Concert Tickets', amount: 120.00, category_id: 3, category: 'Entertainment' },
-  { transaction_id: 7, date: '2025-09-18', notes: 'Coffee with Friends', amount: 25.00, category_id: 1, category: 'Food' },
-  { transaction_id: 8, date: '2025-10-18', notes: 'Water Bill', amount: 35.75, category_id: 2, category: 'Utilities' },
-]
-
-// mock data - user category 
-let categories = [
-  { category_id: 1, category: 'Food', icon: '🍔'},
-  { category_id: 2, category: 'Utilities', icon: '💡'},
-  { category_id: 3, category: 'Entertainment', icon: '🎬'},
-  { category_id: 4, category: 'Transport', icon: '🚗'},
-  { category_id: 5, category: 'Healthcare', icon: '💊'},
-  { category_id: 6, category: 'Miscellaneous', icon: '🛍️'},
-  { category_id: 7, category: 'Shopping', icon: '🛒'},
-  { category_id: 8, category: 'Groceries', icon: '🥦'},
-  { category_id: 9, category: 'Other', icon: '🔖'},
-]
 // mock data - total monthly budget 
 let budgets = [
   { budget_id: 0, category_id: null, category: null, budget: 4000 },
@@ -83,10 +63,60 @@ let savingGoals = [
   }
 ];
 
+// HARDCODED user credential for TESTING
+let userId = 4; 
 let userName = "John";
 
 const DashboardHome = ({ setActiveKey }) => {
   const [ timeFilter, setTimeFilter ] = useState('week');
+  const [transactions, setTransactions] = useState([]);
+  const [categories, setCategories] = useState([]);
+  
+  const fetchTransactions = async() => {
+    try {
+      const res = await TransactionService.getAll(userId);
+      setTransactions(res.data);
+    } catch (error) {
+      console.error("Failed to fetch transactions for Expense page:", error);
+    }
+  }
+
+  const fetchCategories = async() => {
+    try {
+      const res = await CategoryService.getAllByUser(null);
+      setCategories(res.data);
+    } catch(err) {
+      console.error("Failed to fetch categories:", err);
+    }
+  }
+
+
+  useEffect(() => {
+    fetchTransactions();
+    fetchCategories();
+
+    // connect websocket
+    const stompClient = new Client({
+      brokerURL: "ws://localhost:8080/ws",
+      reconnectDelay: 5000, //auto-reconnect
+      debug: (str) => console.log(str),
+      onConnect: () => {
+        console.log("Connected to WebSocket");
+
+        // Subscribe to topic - TODO change to only listen to changes related to user
+        stompClient.subscribe("/topic/transactions", (message) => {
+          if (message.body) { // if there's an update
+            console.log("Transaction table has an update");
+            fetchTransactions();
+          }
+        });
+      },
+    });
+
+    stompClient.activate();
+
+    return () => stompClient.deactivate();
+  }, []);
 
   const now = new Date();
   // filter transactions based on time filter
@@ -235,7 +265,7 @@ const DashboardHome = ({ setActiveKey }) => {
             >
               {/* Placeholder for chart */}
               <div style={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center", color: "#999" }}>
-                <SpendingByCategoryPieChart transactions={filteredTransactions}/>
+                <SpendingByCategoryPieChart transactions={filteredTransactions} categories={categories}/>
               </div>
             </Card>
           </Col>

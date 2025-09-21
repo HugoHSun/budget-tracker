@@ -17,8 +17,6 @@ import java.util.List;
 @RequestMapping("/api/transactions/{userId}")
 @CrossOrigin(origins = "http://localhost:5173")
 
-//FOR NOW I HAVE MANUALLY CREATED A USER IN THE DATABASE to test this
-
 public class TransactionController {
     private final TransactionService transactionService;
 
