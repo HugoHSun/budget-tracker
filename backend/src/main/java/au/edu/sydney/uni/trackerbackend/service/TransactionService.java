@@ -63,6 +63,9 @@ public class TransactionService {
             .orElseThrow(() -> new TransactionNotFound(
                 "Transaction " + transactionId + " not found for user " + userId));
 
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new NegativeAmountException("Amount must be greater than zero");
+        }
 
         //update fields:
         transaction.setCategory(categoryRepository.getReferenceById(categoryId));
