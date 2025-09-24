@@ -42,7 +42,7 @@ public class JwtService {
     }
 
     /** Create a short-lived access token for a user. */
-    public String generateAccessToken(long userId, String email, Set<String> roles) {
+    public String generateAccessToken(long userId, Set<String> roles) {
         var now = Instant.now();
         return Jwts.builder()
             .issuer(props.issuer())
@@ -50,14 +50,13 @@ public class JwtService {
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plusSeconds(props.accessTtlSeconds())))
             .claim(C_TYPE, TokenType.ACCESS.name())
-            .claim(C_EMAIL, email)
             .claim(C_ROLES, roles == null ? List.of() : List.copyOf(roles))
             .signWith(key, Jwts.SIG.HS256)
             .compact();
     }
 
     /** Create a long-lived refresh token. */
-    public String generateRefreshToken(long userId, String email) {
+    public String generateRefreshToken(long userId) {
         var now = Instant.now();
 
         return Jwts.builder()
@@ -67,7 +66,6 @@ public class JwtService {
             .expiration(Date.from(now.plusSeconds(props.refreshTtlSeconds())))
             .id(UUID.randomUUID().toString()) // jti: handy for rotation/revocation
             .claim(C_TYPE, TokenType.REFRESH.name())
-            .claim(C_EMAIL, email)
             .signWith(key, Jwts.SIG.HS256)
             .compact();
     }
@@ -112,10 +110,6 @@ public class JwtService {
 
     public long extractUserId(String token) {
         return extractClaim(token, c -> Long.parseLong(c.getSubject()));
-    }
-
-    public Optional<String> extractEmail(String token) {
-        return Optional.ofNullable(extractClaim(token, c -> c.get(C_EMAIL, String.class)));
     }
 
     /** Roles as a Set<String>. Empty set if absent. */

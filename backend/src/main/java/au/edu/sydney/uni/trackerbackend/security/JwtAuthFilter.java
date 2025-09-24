@@ -22,7 +22,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
 
-    public record AuthUser(Long id, String email, Set<String> roles) {}
+    public record AuthUser(Long id, Set<String> roles) {}
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -48,7 +48,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         long userId = jwtService.extractUserId(token);
-        String email = jwtService.extractEmail(token).orElse(null);
         Set<String> roles = jwtService.extractRoles(token); // JSON array → Set<String>
 
         var authorities = roles.stream()
@@ -56,7 +55,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             .map(SimpleGrantedAuthority::new)
             .collect(Collectors.toUnmodifiableSet());
 
-        var principal = new AuthUser(userId, email, roles);
+        var principal = new AuthUser(userId, roles);
         var authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 

@@ -76,8 +76,8 @@ public class AuthController {
             var principal = (LoginUser) result.getPrincipal();
 
             String accessToken = jwtService.generateAccessToken(
-                principal.getId(), principal.getUsername(), principal.getRoles());
-            String refreshToken = jwtService.generateRefreshToken(principal.getId(), principal.getUsername());
+                principal.getId(), principal.getRoles());
+            String refreshToken = jwtService.generateRefreshToken(principal.getId());
 
             return ResponseEntity.ok(Map.of(
                 "accessToken", accessToken,
@@ -100,13 +100,10 @@ public class AuthController {
         }
 
         long userId = jwtService.extractUserId(token);
-        String email = jwtService.extractEmail(token).orElseGet(() ->
-            userRepo.findById(userId).map(User::getEmail).orElse(null)
-        );
 
         Set<String> roles = Set.of("USER");
 
-        String newAccess = jwtService.generateAccessToken(userId, email, roles);
+        String newAccess = jwtService.generateAccessToken(userId, roles);
         return ResponseEntity.ok(Map.of("accessToken", newAccess));
     }
 
@@ -120,7 +117,7 @@ public class AuthController {
 
         return Map.of(
             "id",        me.id(),
-            "email",     me.email(),
+            "email",     u.getEmail(),
             "firstName", u.getFirstName(),
             "lastName",  u.getLastName(),
             "name",      fullName,
