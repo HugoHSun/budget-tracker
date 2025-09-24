@@ -2,6 +2,7 @@ package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.model.User;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
+import au.edu.sydney.uni.trackerbackend.security.AuthUser;
 import au.edu.sydney.uni.trackerbackend.security.JwtAuthFilter;
 import au.edu.sydney.uni.trackerbackend.security.JwtService;
 import au.edu.sydney.uni.trackerbackend.security.LoginUser;
@@ -109,7 +110,7 @@ public class AuthController {
 
     @SecurityRequirement(name = "bearer-jwt")
     @GetMapping("/me")
-    public Map<String, Object> me(@AuthenticationPrincipal JwtAuthFilter.AuthUser me) {
+    public Map<String, Object> me(@AuthenticationPrincipal AuthUser me) {
         var u = userRepo.findById(me.id())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 

@@ -1,43 +1,78 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
-import au.edu.sydney.uni.trackerbackend.dto.CategoryDTO;
+import au.edu.sydney.uni.trackerbackend.dto.CategoryRes;
+import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
 import au.edu.sydney.uni.trackerbackend.service.CategoryService;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/categories")
-//FOR now, since login and user are not implemented yet, I'll omit {userId} from the url above
 public class CategoryController {
-    private final CategoryService categoryService;
 
-    @Autowired
-    public CategoryController(CategoryService categoryService) {
-        this.categoryService = categoryService;
-    }
+    private final CategoryService service;
+    private final CategoryRepository repo;
+
+    public record CategoryCreateReq(
+        @NotBlank @Size(max = 80)
+        String name,
+
+        @Size(max = 32)
+        String icon
+    ) { }
 
     @GetMapping
-    public ResponseEntity<List<CategoryDTO>> getAllCategories(@RequestParam(required = false) Long userId){
-        List<CategoryDTO> categories = categoryService.getCategories(userId);
+    public ResponseEntity<List<CategoryRes>> getAllCategories(@AuthenticationPrincipal(expression = "id") long userId){
+        List<CategoryRes> categories = repo.findVisibleActiveCategoryViews(userId);
         return ResponseEntity.ok(categories);
     }
 
+    /**
+     * Create or reactivate a category (upsert-by-name for this user).
+     * - Input: name, icon
+     * - Behavior: if (userId, name) exists, reactivate + update; else create active
+     * - Returns: 201 + resource body (CategoryRes)
+     */
+    @Operation(summary = "Create or reactivate a category",
+        description = "Upserts by (userId, name). If it exists (even inactive), reactivates and updates attributes.")
+    @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping
-    public ResponseEntity<CategoryDTO> createCategory(@RequestParam(required = false) Long userId, @RequestBody CreateCategoryRequest request){
-        CategoryDTO category = categoryService.createCategory(userId, request.name, request.icon);
-        return ResponseEntity.ok(category);
+    public ResponseEntity<CategoryRes> createCategory(
+            @AuthenticationPrincipal(expression = "id") Long userId,
+            @RequestBody CategoryCreateReq req
+    ) {
+        CategoryRes res = service.createOrReactivate(userId, req.name(), req.icon());
+        var location = "/api/categories/" + res.id();
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
+            .header(HttpHeaders.LOCATION, location)
+            .body(res);
     }
 
-    @DeleteMapping("/id")
-    public void deleteCategory(@RequestParam(required = false) Long userId, @RequestParam Long id){
-        categoryService.deleteCategory(userId, id);
-    }
-
-    public static class CreateCategoryRequest{
-        public String name;
-        public String icon;
+    /**
+     * Deactivate (soft-delete) a category.
+     * - No request body
+     * - Returns: 204 No Content (idempotent; preset/ownership guarded in service)
+     */
+    @Operation(summary = "Deactivate a category (soft delete)")
+    @ApiResponse(responseCode = "204", description = "No Content")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deactivate(
+        @AuthenticationPrincipal(expression = "id") Long userId,
+        @PathVariable Long id
+    ) {
+        service.deactivate(userId, id);
+        return ResponseEntity.noContent().build();
     }
 }
