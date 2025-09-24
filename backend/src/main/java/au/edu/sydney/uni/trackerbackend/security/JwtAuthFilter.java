@@ -7,19 +7,22 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final JpaUserDetailsService userDetailsService;
+
+    public record AuthUser(Long id, String email, Set<String> roles) {}
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -32,29 +35,32 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = authHeader.substring(7); // remove "Bearer "
-        String email;
-        try {
-            email = jwtService.extractEmail(token);
-        } catch (Exception e) {
+        // Avoid double work if another mechanism already authenticated the request.
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
             chain.doFilter(request, response);
             return;
         }
 
-        // If we don’t already have an authenticated user
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails user = userDetailsService.loadUserByUsername(email);
-            if (jwtService.isAccessTokenValid(token, user)) {
-                var authToken = new UsernamePasswordAuthenticationToken(
-                    user,
-                    null,
-                    user.getAuthorities()
-                );
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-            }
+        String token = authHeader.substring(7); // remove "Bearer "
+        if (!jwtService.validateAccess(token)) {
+            chain.doFilter(request, response);
+            return;
         }
 
+        long userId = jwtService.extractUserId(token);
+        String email = jwtService.extractEmail(token).orElse(null);
+        Set<String> roles = jwtService.extractRoles(token); // JSON array → Set<String>
+
+        var authorities = roles.stream()
+            .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)
+            .map(SimpleGrantedAuthority::new)
+            .collect(Collectors.toUnmodifiableSet());
+
+        var principal = new AuthUser(userId, email, roles);
+        var authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
+        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
         chain.doFilter(request, response);
     }
 }

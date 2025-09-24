@@ -1,25 +1,32 @@
 package au.edu.sydney.uni.trackerbackend.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
 import javax.crypto.SecretKey;
 import jakarta.annotation.PostConstruct;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Date;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 public class JwtService {
 
+    public enum TokenType { ACCESS, REFRESH }
+
+    private static final String C_ROLES = "roles";
+    private static final String C_TYPE  = "t";    // "ACCESS" | "REFRESH"
+    private static final String C_EMAIL = "email";
+
     private final JwtProps props;
     private SecretKey key;
+    private JwtParser parser;
 
     public JwtService(JwtProps props) {
         this.props = props;
@@ -28,36 +35,39 @@ public class JwtService {
     @PostConstruct
     void init() {
         this.key = Keys.hmacShaKeyFor(props.secret().getBytes(StandardCharsets.UTF_8));
+        this.parser = Jwts.parser()
+            .verifyWith(key)
+            .requireIssuer(props.issuer())  // stronger validation
+            .build();
     }
 
-    /* ===============================
-       Creation
-       =============================== */
-
     /** Create a short-lived access token for a user. */
-    public String generateAccessToken(UserDetails principal) {
+    public String generateAccessToken(long userId, String email, Set<String> roles) {
         var now = Instant.now();
         return Jwts.builder()
             .issuer(props.issuer())
-            .subject(principal.getUsername()) // email
+            .subject(String.valueOf(userId)) // DB ID as subject
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plusSeconds(props.accessTtlSeconds())))
-            .claim("typ", "access")
+            .claim(C_TYPE, TokenType.ACCESS.name())
+            .claim(C_EMAIL, email)
+            .claim(C_ROLES, roles == null ? List.of() : List.copyOf(roles))
             .signWith(key, Jwts.SIG.HS256)
             .compact();
     }
 
     /** Create a long-lived refresh token. */
-    public String generateRefreshToken(String email) {
+    public String generateRefreshToken(long userId, String email) {
         var now = Instant.now();
 
         return Jwts.builder()
             .issuer(props.issuer())
-            .subject(email)
+            .subject(String.valueOf(userId))
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plusSeconds(props.refreshTtlSeconds())))
-            .claim("typ", "refresh")
-            .id(UUID.randomUUID().toString()) // unique ID (helps later for revocation/rotation)
+            .id(UUID.randomUUID().toString()) // jti: handy for rotation/revocation
+            .claim(C_TYPE, TokenType.REFRESH.name())
+            .claim(C_EMAIL, email)
             .signWith(key, Jwts.SIG.HS256)
             .compact();
     }
@@ -67,47 +77,53 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-            .verifyWith(key)
-            .build()
-            .parseSignedClaims(token)
-            .getPayload();
+        return parser.parseSignedClaims(token).getPayload();
     }
 
-    /** Extract email (subject) from a token. */
-    public String extractEmail(String token) {
-        return extractClaim(token, Claims::getSubject);
+    private boolean isExpired(Claims c) {
+        return c.getExpiration().toInstant().isBefore(Instant.now());
     }
 
-    /** When does the token expire. */
-    public Instant getExpiry(String token) {
-        return extractClaim(token, Claims::getExpiration).toInstant();
+    private TokenType tokenType(Claims c) {
+        String raw = c.get(C_TYPE, String.class);
+        if (raw == null) throw new IllegalStateException("Missing token type claim");
+        return TokenType.valueOf(raw);
     }
 
-    /** Get our custom type (access vs refresh). */
-    public String getType(String token) {
-        Object v = extractAllClaims(token).get("typ");
-        return v == null ? "" : v.toString();
+    /** True if signature/issuer ok, not expired, and type == ACCESS. */
+    public boolean validateAccess(String token) {
+        try {
+            Claims c = extractAllClaims(token);
+            return tokenType(c) == TokenType.ACCESS && !isExpired(c);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
-    public boolean isAccessToken(String token) { return "access".equals(getType(token)); }
-    public boolean isRefreshToken(String token) { return "refresh".equals(getType(token)); }
-
-    /** Validate access token: email matches user and not expired. */
-    public boolean isAccessTokenValid(String token, UserDetails user) {
-        return isAccessToken(token)
-            && user.getUsername().equals(extractEmail(token))
-            && !isExpired(token);
+    /** True if signature/issuer ok, not expired, and type == REFRESH. */
+    public boolean validateRefresh(String token) {
+        try {
+            Claims c = extractAllClaims(token);
+            return tokenType(c) == TokenType.REFRESH && !isExpired(c);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
-    /** Validate refresh token: email matches and not expired. */
-    public boolean isRefreshTokenValid(String token, String email) {
-        return isRefreshToken(token)
-            && email.equals(extractEmail(token))
-            && !isExpired(token);
+    public long extractUserId(String token) {
+        return extractClaim(token, c -> Long.parseLong(c.getSubject()));
     }
 
-    private boolean isExpired(String token) {
-        return getExpiry(token).isBefore(Instant.now());
+    public Optional<String> extractEmail(String token) {
+        return Optional.ofNullable(extractClaim(token, c -> c.get(C_EMAIL, String.class)));
+    }
+
+    /** Roles as a Set<String>. Empty set if absent. */
+    public Set<String> extractRoles(String token) {
+        return extractClaim(token, cs -> {
+            List<?> raw = cs.get(C_ROLES, List.class);
+            if (raw == null) return Set.of();
+            return raw.stream().map(String::valueOf).collect(Collectors.toUnmodifiableSet());
+        });
     }
 }

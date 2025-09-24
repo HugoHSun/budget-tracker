@@ -2,8 +2,11 @@ package au.edu.sydney.uni.trackerbackend.security;
 
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -16,11 +19,7 @@ public class JpaUserDetailsService implements UserDetailsService {
         var u = userRepo.findByEmail(email)
             .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
 
-        // Spring Security needs a UserDetails instance with username, password, authorities
-        return org.springframework.security.core.userdetails.User
-            .withUsername(u.getEmail())
-            .password(u.getPasswordHash())  // must be BCrypt-hashed
-            .roles("USER")                  // static role for now
-            .build();
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        return new LoginUser(u.getId(), u.getEmail(), u.getPasswordHash(), authorities);
     }
 }

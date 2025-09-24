@@ -7,7 +7,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -27,21 +26,26 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private final CorsProps corsProps;
     private final JwtAuthFilter jwtAuthFilter;
     private final JpaUserDetailsService userDetailsService;
-    private final CorsProps corsProps;
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
             .csrf(AbstractHttpConfigurer::disable)
-            .cors(Customizer.withDefaults())
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Auth endpoints (open)
-                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers(HttpMethod.POST,
+                    "/api/auth/register",
+                    "/api/auth/login",
+                    "/api/auth/refresh"
+                ).permitAll()
                 // Swagger & OpenAPI (open for dev)
-                .requestMatchers("/swagger-ui/**", "/swagger-ui", "/v3/api-docs/**", "/api-docs").permitAll()
+                .requestMatchers(
+                    "/swagger-ui", "/swagger-ui/**",
+                    "/v3/api-docs", "/v3/api-docs/**").permitAll()
                 // Health (open)
                 .requestMatchers("/actuator/health").permitAll()
                 // Preflight OPTIONS (open)
@@ -59,18 +63,6 @@ public class SecurityConfig {
     }
 
     @Bean
-    AuthenticationManager authenticationManager(PasswordEncoder encoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService); // loads by email from DB
-        provider.setPasswordEncoder(encoder); // BCrypt comparison
-        return new ProviderManager(provider);
-    }
-
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
-    @Bean
     CorsConfigurationSource corsConfigurationSource() {
         var cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(List.of(corsProps.allowedOrigins().split(",")));
@@ -81,5 +73,17 @@ public class SecurityConfig {
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cfg);
         return source;
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(PasswordEncoder encoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService); // loads by email from DB
+        provider.setPasswordEncoder(encoder); // BCrypt comparison
+        return new ProviderManager(provider);
     }
 }

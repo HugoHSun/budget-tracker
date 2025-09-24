@@ -1,26 +1,30 @@
-package au.edu.sydney.uni.trackerbackend.auth.controller;
+package au.edu.sydney.uni.trackerbackend.controller;
 
-import au.edu.sydney.uni.trackerbackend.auth.dto.LoginReq;
-import au.edu.sydney.uni.trackerbackend.auth.dto.RefreshReq;
-import au.edu.sydney.uni.trackerbackend.auth.dto.RegisterReq;
 import au.edu.sydney.uni.trackerbackend.model.User;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
+import au.edu.sydney.uni.trackerbackend.security.JwtAuthFilter;
 import au.edu.sydney.uni.trackerbackend.security.JwtService;
+import au.edu.sydney.uni.trackerbackend.security.LoginUser;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -31,6 +35,20 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authManager;
     private final JwtService jwtService;
+
+    public record RegisterReq(
+        @Email @NotBlank String email,
+        @NotBlank @Size(min = 2, max = 60) String firstName,
+        @NotBlank @Size(min = 2, max = 60) String lastName,
+        @NotBlank @Size(min = 6, max = 100) String password
+    ) {}
+
+    public record LoginReq(
+        @Email @NotBlank String email,
+        @NotBlank String password
+    ) {}
+
+    public record RefreshReq(@NotBlank String refreshToken) {}
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterReq req) {
@@ -55,10 +73,11 @@ public class AuthController {
             Authentication result = authManager.authenticate(
                 new UsernamePasswordAuthenticationToken(req.email(), req.password())
             );
-            var principal = (UserDetails) result.getPrincipal();
+            var principal = (LoginUser) result.getPrincipal();
 
-            String accessToken = jwtService.generateAccessToken(principal);
-            String refreshToken = jwtService.generateRefreshToken(principal.getUsername());
+            String accessToken = jwtService.generateAccessToken(
+                principal.getId(), principal.getUsername(), principal.getRoles());
+            String refreshToken = jwtService.generateRefreshToken(principal.getId(), principal.getUsername());
 
             return ResponseEntity.ok(Map.of(
                 "accessToken", accessToken,
@@ -74,38 +93,38 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(@Valid @RequestBody RefreshReq req) {
         String token = req.refreshToken();
-        String email;
-        try {
-            email = jwtService.extractEmail(token);
-        } catch (Exception e) {
-            return ResponseEntity.status(401)
-                .body(Map.of("error", "INVALID_TOKEN", "message", "Malformed or unverifiable token"));
-        }
 
-        if (!jwtService.isRefreshTokenValid(token, email)) {
+        if (!jwtService.validateRefresh(token)) {
             return ResponseEntity.status(401)
                 .body(Map.of("error", "TOKEN_INVALID_OR_EXPIRED", "message", "Refresh token invalid or expired"));
         }
 
-        var userOpt = userRepo.findByEmail(email);
-        if (userOpt.isEmpty()) {
-            return ResponseEntity.status(401)
-                .body(Map.of("error", "USER_NOT_FOUND", "message", "User no longer exists"));
-        }
+        long userId = jwtService.extractUserId(token);
+        String email = jwtService.extractEmail(token).orElseGet(() ->
+            userRepo.findById(userId).map(User::getEmail).orElse(null)
+        );
 
-        UserDetails principal = org.springframework.security.core.userdetails.User
-            .withUsername(email)
-            .password(userOpt.get().getPasswordHash())
-            .roles("USER")
-            .build();
+        Set<String> roles = Set.of("USER");
 
-        String newAccess = jwtService.generateAccessToken(principal);
+        String newAccess = jwtService.generateAccessToken(userId, email, roles);
         return ResponseEntity.ok(Map.of("accessToken", newAccess));
     }
 
     @SecurityRequirement(name = "bearer-jwt")
     @GetMapping("/me")
-    public Map<String, Object> me(@AuthenticationPrincipal UserDetails user) {
-        return Map.of("email", user.getUsername());
+    public Map<String, Object> me(@AuthenticationPrincipal JwtAuthFilter.AuthUser me) {
+        var u = userRepo.findById(me.id())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        String fullName = u.getFirstName() + " " + u.getLastName();
+
+        return Map.of(
+            "id",        me.id(),
+            "email",     me.email(),
+            "firstName", u.getFirstName(),
+            "lastName",  u.getLastName(),
+            "name",      fullName,
+            "roles",     me.roles()
+        );
     }
 }
