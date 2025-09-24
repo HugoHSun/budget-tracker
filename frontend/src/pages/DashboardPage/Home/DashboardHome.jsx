@@ -2,7 +2,7 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 import { Client } from "@stomp/stompjs";
 import { Layout, Card, Row, Col, Typography, Table, Select, Button, Progress, List } from 'antd';
-import dayjs from 'dayjs'; 
+import dayjs from 'dayjs';
 
 import { isSameWeek, isSameMonth, isSameYear } from '@/utils/dateCheck';
 
@@ -19,7 +19,7 @@ const { Content } = Layout;
 const { Title, Text } = Typography;
 const { Option } = Select;
 
-// mock data - total monthly budget 
+// mock data - total monthly budget
 let budgets = [
   { budget_id: 0, category_id: null, category: null, budget: 4000 },
   { budget_id: 1, category_id: 1, category: 'Food', budget: 100 },
@@ -64,14 +64,14 @@ let savingGoals = [
 ];
 
 // HARDCODED user credential for TESTING
-let userId = 4; 
+let userId = 4;
 let userName = "John";
 
 const DashboardHome = ({ setActiveKey }) => {
   const [ timeFilter, setTimeFilter ] = useState('week');
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
-  
+
   const fetchTransactions = async() => {
     try {
       const res = await TransactionService.getAll(userId);
@@ -83,7 +83,7 @@ const DashboardHome = ({ setActiveKey }) => {
 
   const fetchCategories = async() => {
     try {
-      const res = await CategoryService.getAllByUser(null);
+      const res = await CategoryService.getAllByUser();
       setCategories(res.data);
     } catch(err) {
       console.error("Failed to fetch categories:", err);
@@ -133,10 +133,10 @@ const DashboardHome = ({ setActiveKey }) => {
     }
     return true;
   });
-  
+
   const recentTransactions = filteredTransactions
     .sort((a, b) => dayjs(b.date).diff(dayjs(a.date)));
-    
+
   // sum of all expenses
   const totalExpenses = transactions.reduce((sum, txn) => sum + txn.amount, 0);
 
@@ -148,7 +148,7 @@ const DashboardHome = ({ setActiveKey }) => {
     return txnDate.getMonth() === currentMonth && txnDate.getFullYear() === currentYear;
   });
   const currentMonthTotalSpent = monthlyExpenses.reduce((sum, txn) => sum + txn.amount, 0);
-  
+
   const totalBudget = budgets.find((budget) => budget.category === null);
   const monthlyBudget = (totalBudget !== undefined ? totalBudget.budget : null);
 
@@ -222,9 +222,9 @@ const DashboardHome = ({ setActiveKey }) => {
           {/* Left Column */}
           <Col xs={24} lg={16}>
             {/* Quick Actions */}
-            <Card 
-              title="Quick Actions" 
-              className="dashboard-card" 
+            <Card
+              title="Quick Actions"
+              className="dashboard-card"
               style={{ marginBottom: 24 }}
             >
               <Row gutter={[16, 16]}>

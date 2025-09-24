@@ -3,10 +3,10 @@ package au.edu.sydney.uni.trackerbackend.controller;
 import au.edu.sydney.uni.trackerbackend.model.User;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import au.edu.sydney.uni.trackerbackend.security.AuthUser;
-import au.edu.sydney.uni.trackerbackend.security.JwtAuthFilter;
 import au.edu.sydney.uni.trackerbackend.security.JwtService;
 import au.edu.sydney.uni.trackerbackend.security.LoginUser;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -51,6 +51,7 @@ public class AuthController {
 
     public record RefreshReq(@NotBlank String refreshToken) {}
 
+    @SecurityRequirements(value = {})
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterReq req) {
         if (userRepo.existsByEmail(req.email())) {
@@ -68,6 +69,7 @@ public class AuthController {
         return ResponseEntity.created(URI.create("/api/auth/me")).build();
     }
 
+    @SecurityRequirements(value = {})
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginReq req) {
         try {
@@ -91,6 +93,7 @@ public class AuthController {
         }
     }
 
+    @SecurityRequirements(value = {})
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(@Valid @RequestBody RefreshReq req) {
         String token = req.refreshToken();
@@ -108,7 +111,6 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("accessToken", newAccess));
     }
 
-    @SecurityRequirement(name = "bearer-jwt")
     @GetMapping("/me")
     public Map<String, Object> me(@AuthenticationPrincipal AuthUser me) {
         var u = userRepo.findById(me.id())

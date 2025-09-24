@@ -7,6 +7,7 @@ import au.edu.sydney.uni.trackerbackend.service.TransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -24,25 +25,25 @@ public class TransactionController {
     }
 
     @GetMapping()
-    public ResponseEntity<List<TransactionDTO>> getAllTransactions(@PathVariable Long userId) {
+    public ResponseEntity<List<TransactionDTO>> getAllTransactions(@AuthenticationPrincipal(expression = "id") long userId) {
         List<TransactionDTO> transList = transactionService.getAllTransactions(userId);
         return ResponseEntity.ok(transList);
     }
 
     @PostMapping()
-    public ResponseEntity<TransactionDTO> create(@PathVariable Long userId, @RequestBody CreateTransactionRequest request) {
+    public ResponseEntity<TransactionDTO> create(@AuthenticationPrincipal(expression = "id") long userId, @RequestBody CreateTransactionRequest request) {
         TransactionDTO trans = transactionService.createTransaction(userId, request.categoryId, request.date, request.amount, request.note);
         return ResponseEntity.ok(trans);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long userId, @PathVariable Long id) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal(expression = "id") long userId, @PathVariable Long id) {
         transactionService.deleteTransaction(userId, id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TransactionDTO> update(@PathVariable Long userId, @PathVariable Long id, @RequestBody CreateTransactionRequest request) {
+    public ResponseEntity<TransactionDTO> update(@AuthenticationPrincipal(expression = "id") long userId, @PathVariable Long id, @RequestBody CreateTransactionRequest request) {
         TransactionDTO trans = transactionService.updateTransaction(id, userId, request.categoryId, request.date, request.amount, request.note);
         return ResponseEntity.ok(trans);
     }

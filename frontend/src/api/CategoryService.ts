@@ -1,10 +1,8 @@
 import api from "./http-route"
 
 class CategoryService {
-  getAllByUser(userId?: number) {
-    return api.get("/categories", {
-      params: userId ? { userId } : {},
-    });
+  getAllByUser() {
+    return api.get("/categories");
   }
 
   create(userId: number | undefined, data) {

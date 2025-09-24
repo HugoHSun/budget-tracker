@@ -16,7 +16,7 @@ export default function ExpenseManagement() {
 
   const fetchCategories = async() => {
     try {
-      const res = await CategoryService.getAllByUser(null);
+      const res = await CategoryService.getAllByUser();
       setCategories(res.data);
     } catch(err) {
       console.error("Failed to fetch categories:", err);
@@ -24,7 +24,7 @@ export default function ExpenseManagement() {
   }
 
 	let userId = 4;
-	//TO TEST: manually create a user in the database, and replace userID 
+	//TO TEST: manually create a user in the database, and replace userID
 
 	const fetchTransactions = async() => {
 		try {
