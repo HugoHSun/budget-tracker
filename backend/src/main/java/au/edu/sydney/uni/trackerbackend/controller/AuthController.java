@@ -1,11 +1,18 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
+import au.edu.sydney.uni.trackerbackend.dto.ErrorRes;
 import au.edu.sydney.uni.trackerbackend.model.User;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import au.edu.sydney.uni.trackerbackend.security.AuthUser;
 import au.edu.sydney.uni.trackerbackend.security.JwtService;
 import au.edu.sydney.uni.trackerbackend.security.LoginUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -18,7 +25,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -84,11 +90,50 @@ public class AuthController {
 
     public record RefreshRes(String accessToken) {}
 
+    @Operation(
+        summary = "Register a new account",
+        description = "Creates a user and returns the created user. The `Location` header points to `/api/auth/me`."
+    )
+    @ApiResponses({
+        @ApiResponse(
+            responseCode = "201",
+            description = "Created",
+            headers = {
+                @Header(
+                    name = "Location",
+                    description = "Canonical location of the current-user resource",
+                    schema = @Schema(type = "string", example = "/api/auth/me")
+                )
+            },
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = RegisterRes.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Email already in use",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorRes.class),
+                examples = @ExampleObject(value = "{\"error\":\"EMAIL_TAKEN\",\"message\":\"Email already in use\"}")
+            )
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Validation error",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorRes.class),
+                examples = @ExampleObject(value = "{\"error\":\"VALIDATION_ERROR\",\"message\":\"email: must be a well-formed email address\"}")
+            )
+        )
+    })
     @SecurityRequirements(value = {})
     @PostMapping("/register")
     public ResponseEntity<RegisterRes> register(@Valid @RequestBody RegisterReq req) {
         if (userRepo.existsByEmail(req.email())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(null);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
         }
 
         var u = new User();
@@ -103,55 +148,55 @@ public class AuthController {
         return ResponseEntity.created(URI.create("/api/auth/me")).body(body);
     }
 
+    @Operation(summary = "Login with email & password")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "OK",
+            content = @Content(schema = @Schema(implementation = LoginRes.class))),
+        @ApiResponse(responseCode = "401", description = "Invalid credentials",
+            content = @Content(schema = @Schema(implementation = ErrorRes.class)))
+    })
     @SecurityRequirements(value = {})
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginReq req) {
-        try {
-            Authentication result = authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(req.email(), req.password())
-            );
-            var principal = (LoginUser) result.getPrincipal();
+    public ResponseEntity<LoginRes> login(@Valid @RequestBody LoginReq req) {
+        Authentication result = authManager.authenticate(
+            new UsernamePasswordAuthenticationToken(req.email(), req.password())
+        );
+        var principal = (LoginUser) result.getPrincipal();
 
-            // 1) Build tokens
-            String accessToken = jwtService.generateAccessToken(
-                principal.getId(), principal.getRoles());
-            String refreshToken = jwtService.generateRefreshToken(principal.getId());
+        // 1) Build tokens
+        String accessToken = jwtService.generateAccessToken(
+            principal.getId(), principal.getRoles());
+        String refreshToken = jwtService.generateRefreshToken(principal.getId());
 
-            // 2) HttpOnly refresh cookie (XSS-resistant)
-            String setCookie = ResponseCookie.from(REFRESH_COOKIE_NAME, refreshToken)
-                .httpOnly(true)
-                .secure(refreshCookieSecure)
-                .sameSite("Lax")
-                .path(REFRESH_COOKIE_PATH) // limit cookie scope
-                .maxAge(REFRESH_COOKIE_MAX_AGE)
-                .build()
-                .toString();
+        // 2) HttpOnly refresh cookie (XSS-resistant)
+        String setCookie = ResponseCookie.from(REFRESH_COOKIE_NAME, refreshToken)
+            .httpOnly(true)
+            .secure(refreshCookieSecure)
+            .sameSite("Lax")
+            .path(REFRESH_COOKIE_PATH) // limit cookie scope
+            .maxAge(REFRESH_COOKIE_MAX_AGE)
+            .build()
+            .toString();
 
-            // 3) Fetch full user for names and consistent roles view
-            var u = userRepo.findById(principal.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-            var userRes = toUserRes(u, principal.getRoles());
+        // 3) Fetch full user for names and consistent roles view
+        var u = userRepo.findById(principal.getId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        var userRes = toUserRes(u, principal.getRoles());
 
-            // 4) Return typed body + Set-Cookie header
-            return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, setCookie)
-                .body(new LoginRes(accessToken, userRes));
-
-        } catch (BadCredentialsException ex) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("error", "INVALID_CREDENTIALS", "message", "Email or password is incorrect"));
-        }
+        // 4) Return typed body + Set-Cookie header
+        return ResponseEntity.ok()
+            .header(HttpHeaders.SET_COOKIE, setCookie)
+            .body(new LoginRes(accessToken, userRes));
     }
 
+    @Operation(summary = "Refresh access token using HttpOnly cookie")
     @SecurityRequirements(value = {})
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(
+    public ResponseEntity<RefreshRes> refresh(
         @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken
     ) {
         if (refreshToken == null || !jwtService.validateRefresh(refreshToken)) {
-            return ResponseEntity.status(401)
-                .body(Map.of("error", "TOKEN_INVALID_OR_EXPIRED",
-                    "message", "Refresh token invalid or expired"));
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token invalid or expired");
         }
 
         long userId = jwtService.extractUserId(refreshToken);

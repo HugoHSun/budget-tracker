@@ -36,7 +36,7 @@ dependencies {
     runtimeOnly  'io.jsonwebtoken:jjwt-jackson:0.12.5' // uses Jackson for claims
 
     // --- API Docs (Swagger UI) ---
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.0'
 
     // --- Database driver ---
     runtimeOnly 'org.postgresql:postgresql'
