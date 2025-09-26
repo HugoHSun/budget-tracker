@@ -9,11 +9,16 @@ services:
       - "5433:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   backend:
     build:
-      context: ..
-      dockerfile: backend/dev.Dockerfile
+      context: ../backend
+      dockerfile: dev.Dockerfile
     environment:
       SPRING_PROFILES_ACTIVE: dev
     ports:
@@ -23,7 +28,14 @@ services:
       - ../backend:/app/backend       # mount your source code
       - gradle-cache:/home/gradle/.gradle # use named volume, not host path
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
 
   frontend:
     build:
@@ -40,7 +52,8 @@ services:
       - ../frontend/vite.config.ts:/app/frontend/vite.config.ts
       - ../frontend/eslint.config.js:/app/frontend/eslint.config.js
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   dbdata:

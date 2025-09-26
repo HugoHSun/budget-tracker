@@ -132,7 +132,7 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<RegisterRes> register(@Valid @RequestBody RegisterReq req) {
         if (userRepo.existsByEmail(req.email())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use123123");
         }
 
         var u = new User();
