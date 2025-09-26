@@ -1,20 +1,20 @@
 import { api } from "./http"
 
 class TransactionService {
-    getAll(userId) {
-        return api.get(`/transactions/${userId}`)
+    getAll() {
+        return api.get(`/transactions`)
     }
 
-    create(userId, data) {
-        return api.post(`/transactions/${userId}`, data);
+    create(data) {
+        return api.post(`/transactions`, data);
     }
 
-    delete(userId, id) {
-      return api.delete(`/transactions/${userId}/${id}`)
+    delete(id) {
+      return api.delete(`/transactions/${id}`)
     }
 
-    update(userId, id,  data) {
-      return api.put(`/transactions/${userId}/${id}`, data)
+    update(id,  data) {
+      return api.put(`/transactions/${id}`, data)
     }
 }
 

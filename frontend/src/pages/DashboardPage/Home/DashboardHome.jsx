@@ -1,7 +1,7 @@
 import React from 'react';
 import { useState, useEffect } from 'react';
 import { Client } from "@stomp/stompjs";
-import { Layout, Card, Row, Col, Typography, Table, Select, Button, Progress, List } from 'antd';
+import { Layout, Card, Row, Col, Typography, Select, Button } from 'antd';
 import dayjs from 'dayjs';
 
 import { isSameWeek, isSameMonth, isSameYear } from '@/utils/dateCheck';
@@ -14,6 +14,7 @@ import { SavingGoalsList } from './DashboardSavingGoalsList';
 import { BudgetsList } from './DashboardBudgetsList';
 import { SpendingByCategoryPieChart } from './DashboardSpendingAnalysis';
 import './Dashboard.css';
+import {useAuth} from "@/auth/AuthProvider.js";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -63,18 +64,17 @@ let savingGoals = [
   }
 ];
 
-// HARDCODED user credential for TESTING
-let userId = 4;
-let userName = "John";
-
 const DashboardHome = ({ setActiveKey }) => {
+
+  let { user } = useAuth();
+
   const [ timeFilter, setTimeFilter ] = useState('week');
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
 
   const fetchTransactions = async() => {
     try {
-      const res = await TransactionService.getAll(userId);
+      const res = await TransactionService.getAll();
       setTransactions(res.data);
     } catch (error) {
       console.error("Failed to fetch transactions for Expense page:", error);
@@ -83,8 +83,9 @@ const DashboardHome = ({ setActiveKey }) => {
 
   const fetchCategories = async() => {
     try {
-      const res = await CategoryService.getAllByUser();
-      setCategories(res.data);
+      const res = await CategoryService.list();
+      setCategories(res);
+      console.log("Fetched categories:", res);
     } catch(err) {
       console.error("Failed to fetch categories:", err);
     }
@@ -176,7 +177,7 @@ const DashboardHome = ({ setActiveKey }) => {
     <>
       <Layout style={{ minHeight: "100vh", background: "#edf1fa", width: "100%" }}>
       <Content style={{ padding: "24px", width: '80%', margin: "0 auto", alignItems: "center" }}>
-      <h2 style={{ marginBottom: 16 }}>Welcome, {userName}!</h2>
+      <h2 style={{ marginBottom: 16 }}>Welcome, {user.name}!</h2>
 
         {/* Overview Cards */}
         <Row gutter={[24, 24]} style={{ marginBottom: 24 }} justify="center">

@@ -33,14 +33,12 @@ export default function AddExpenseModal({ open, onClose, onAdd, categories, init
       }
       console.log("✅ Form Values:", payload);
 
-      // get userId from jwt token - manually create a user in database and replace the value of userId to test
-      let userId = 4;
       //If Editing Existing Transaction:
       let res;
       if (initialValues && initialValues.id) {
-        res = await TransactionService.update(userId, initialValues.id, payload);
+        res = await TransactionService.update(initialValues.id, payload);
       } else { //Create New Transaction
-        res = await TransactionService.create(userId, payload);
+        res = await TransactionService.create(payload);
       }
 
       // Edit expense / Add the new expense:
@@ -92,9 +90,9 @@ export default function AddExpenseModal({ open, onClose, onAdd, categories, init
           rules={[{ required: true, message: "Please select a category!" }]}
         >
           <Select>
-            {categories.map((c) => (
+            {categories?.map((c) => (
               <Select.Option key={c.id} value={c.id}>
-                {c.name}
+                {`${c.icon} ${c.name}`}
               </Select.Option>
             ))}
           </Select>

@@ -1,99 +1,111 @@
 import React, { useState } from "react";
-import { Button, Checkbox, Form, Input, theme, Typography, message } from "antd";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Form,
+  Input,
+  Typography,
+  theme,
+  message,
+  Divider,
+} from "antd";
+import { MailOutlined, LockOutlined } from "@ant-design/icons";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 
-const Login = () => {
-  const {
-    token: { colorBgContainer },
-  } = theme.useToken();
-  const { Text } = Typography;
+const { Title, Text } = Typography;
 
+const Login = () => {
   const { login, status } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitting, setSubmitting] = useState(false);
 
-  // If the user came from a protected page, AuthGuard stored it here
-  const from = (location.state && location.state.from && location.state.from.pathname) || "/dashboard";
+  const {
+    token: { colorBgLayout, colorBgElevated, borderRadiusLG, boxShadowSecondary },
+  } = theme.useToken();
+
+  const from = location.state?.from ? (location.state.from).pathname : "/dashboard";
+  const initialEmail = location.state?.email;
 
   const onFinish = async (values) => {
-    // values: { email, password, remember }
     try {
       setSubmitting(true);
       await login({ email: values.email, password: values.password });
       navigate(from, { replace: true });
     } catch (err) {
-      message.error(err.response?.data?.message || "Login failed. Please try again.");
+      message.error(err?.response?.data?.message || "Login failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const onFinishFailed = () => {
-    message.error("Please check the form and try again.");
-  };
-
   return (
     <div
       style={{
-        display: "flex",
-        justifyContent: "center",
         minHeight: "100vh",
-        alignItems: "center",
-        background: colorBgContainer,
+        background: colorBgLayout,
+        display: "grid",
+        placeItems: "center",
+        padding: 24,
       }}
     >
-      <Form
-        name="login"
-        style={{ maxWidth: 600 }}
-        initialValues={{ remember: true }}
-        onFinish={onFinish}
-        onFinishFailed={onFinishFailed}
-        autoComplete="off"
-        layout="vertical"
-        disabled={submitting || status === "loading"}
+      <Card
+        bordered={false}
+        style={{
+          width: "100%",
+          maxWidth: 520,
+          background: colorBgElevated,
+          borderRadius: borderRadiusLG,
+          boxShadow: boxShadowSecondary,
+        }}
       >
-        <Text type="primary" style={{ display: "block", marginBottom: 16, fontSize: 24, fontWeight: "bold" }}>
-          Welcome back
-        </Text>
-        <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
-          Sign in to your account
-        </Text>
+        <div style={{ textAlign: "center", marginBottom: 8 }}>
+          <Title level={3} style={{ marginBottom: 4 }}>Welcome back</Title>
+          <Text type="secondary">Sign in to your account</Text>
+        </div>
 
-        <Form.Item
-          label="Email"
-          name="email"
-          rules={[
-            { required: true, message: "Please input your email!" },
-            { type: "email", message: "Please enter a valid email address!" },
-          ]}
+        <Form
+          name="login"
+          layout="vertical"
+          onFinish={onFinish}
+          initialValues={{ remember: true, email: initialEmail }}
+          autoComplete="off"
+          disabled={submitting || status === "loading"}
         >
-          <Input placeholder="you@example.com" />
-        </Form.Item>
+          <Form.Item
+            label="Email"
+            name="email"
+            rules={[
+              { required: true, message: "Please enter your email" },
+              { type: "email", message: "Please enter a valid email address" },
+            ]}
+          >
+            <Input prefix={<MailOutlined />} placeholder="you@example.com" />
+          </Form.Item>
 
-        <Form.Item
-          label="Password"
-          name="password"
-          rules={[{ required: true, message: "Please input your password!" }]}
-        >
-          <Input.Password placeholder="••••••••" />
-        </Form.Item>
+          <Form.Item
+            label="Password"
+            name="password"
+            rules={[{ required: true, message: "Please enter your password" }]}
+          >
+            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" />
+          </Form.Item>
 
-        <Form.Item name="remember" valuePropName="checked" label={null}>
-          <Checkbox>Remember me (keeps this session active)</Checkbox>
-        </Form.Item>
-
-        <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
-          Don’t have an account? <Link to="/signup">Create one</Link>
-        </Text>
-
-        <Form.Item label={null}>
-          <Button type="primary" htmlType="submit" loading={submitting} block>
+          <Button type="primary" htmlType="submit" loading={submitting} block style={{ height: 40, fontWeight: 600 }}>
             Sign in
           </Button>
-        </Form.Item>
-      </Form>
+
+          <Divider style={{ margin: "16px 0" }} />
+
+          <div style={{ textAlign: "center" }}>
+            <Text type="secondary">
+              Don’t have an account? <Link to="/signup">Create one</Link>
+            </Text>
+          </div>
+        </Form>
+      </Card>
     </div>
   );
 };

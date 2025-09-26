@@ -1,20 +1,22 @@
-import { api } from "./http"
+import { api } from "./http";
+import type { ID, CategoryCreateReq, CategoryRes } from "@/api/types";
 
 class CategoryService {
-  getAllByUser() {
-    return api.get("/categories");
+  /** Get the current user's active categories (including global preset categories) */
+  async list(): Promise<CategoryRes[]> {
+    const { data } = await api.get<CategoryRes[]>("/categories");
+    return data;
   }
 
-  create(userId: number | undefined, data) {
-    return api.post("/categories", {
-      params: userId ? { userId } : {},
-    });
+  /** Create a category for the current user */
+  async create(payload: CategoryCreateReq): Promise<CategoryRes> {
+    const { data } = await api.post<CategoryRes>("/categories", payload);
+    return data;
   }
 
-  delete(userId: number | undefined, id: number) {
-    return api.delete("/categories/id", {
-      params: { id, ...(userId ? { userId } : {}) },
-    });
+  /** Delete a category by id (id must belong to the current user) */
+  async remove(id: ID): Promise<void> {
+    await api.delete(`/categories/${id}`);
   }
 }
 

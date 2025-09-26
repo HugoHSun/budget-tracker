@@ -55,8 +55,6 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health").permitAll()
                 // Preflight OPTIONS (open)
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // Transcations (TEMPORARY open for testing)
-                .requestMatchers("/api/transactions/**").permitAll()
                 // Web socket
                 .requestMatchers("/ws/**").permitAll()
                 // Everything else requires JWT

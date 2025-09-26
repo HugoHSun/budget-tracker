@@ -16,19 +16,16 @@ export default function ExpenseManagement() {
 
   const fetchCategories = async() => {
     try {
-      const res = await CategoryService.getAllByUser();
-      setCategories(res.data);
+      const res = await CategoryService.list();
+      setCategories(res);
     } catch(err) {
       console.error("Failed to fetch categories:", err);
     }
   }
 
-	let userId = 4;
-	//TO TEST: manually create a user in the database, and replace userID
-
 	const fetchTransactions = async() => {
 		try {
-			const res = await TransactionService.getAll(userId);
+			const res = await TransactionService.getAll();
 			setExpenses(res.data);
 		} catch (error) {
 			console.error("Failed to fetch transactions for Expense page:", error);
@@ -63,7 +60,7 @@ export default function ExpenseManagement() {
 	const handleDelete = async(index) => {
     try {
       //use mock user for now
-      await TransactionService.delete(userId, index.id);
+      await TransactionService.delete(index.id);
       setExpenses((prev) => prev.filter((exp) => exp.id !== index.id));
       message.info("Expense deleted");
     } catch (err){

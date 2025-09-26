@@ -1,28 +1,38 @@
 import React, { useState } from "react";
-import { Button, Form, Input, theme, Typography, message } from "antd";
-import { useNavigate } from "react-router-dom";
+import {
+  Button,
+  Card,
+  Col,
+  Divider,
+  Form,
+  Input,
+  Row,
+  Typography,
+  theme,
+  message,
+} from "antd";
+import { MailOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 
-const formItemLayout = {
-  labelCol: { xs: { span: 24 }, sm: { span: 8 } },
-  wrapperCol: { xs: { span: 24 }, sm: { span: 16 } },
-};
-
-const tailFormItemLayout = { wrapperCol: { xs: { span: 24 }, sm: { offset: 8, span: 16 } } };
+const { Text, Title } = Typography;
 
 const Signup = () => {
   const [form] = Form.useForm();
-  const {
-    token: { colorBgContainer },
-  } = theme.useToken();
-  const { Text } = Typography;
-
-  const navigate = useNavigate();
   const { register } = useAuth();
+  const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
 
+  const {
+    token: {
+      colorBgLayout,
+      colorBgElevated,
+      borderRadiusLG,
+      boxShadowSecondary,
+    },
+  } = theme.useToken();
+
   const onFinish = async (values) => {
-    // Adjust this shape to your backend’s RegisterReq
     const req = {
       email: values.email,
       firstName: values.firstName,
@@ -43,96 +53,123 @@ const Signup = () => {
     }
   };
 
-  const onFinishFailed = () => message.error("Please check the form and try again.");
-
   return (
     <div
       style={{
-        display: "flex",
-        justifyContent: "center",
         minHeight: "100vh",
-        alignItems: "center",
-        background: colorBgContainer,
+        background: colorBgLayout,
+        display: "grid",
+        placeItems: "center",
+        padding: 24,
       }}
     >
-      <Form
-        {...formItemLayout}
-        form={form}
-        name="register"
-        onFinish={onFinish}
-        onFinishFailed={onFinishFailed}
-        style={{ maxWidth: 640, width: "100%" }}
-        scrollToFirstError
-        layout="vertical"
-        disabled={submitting}
+      <Card
+        style={{
+          width: "100%",
+          maxWidth: 600,
+          background: colorBgElevated,
+          borderRadius: borderRadiusLG,
+          boxShadow: boxShadowSecondary,
+        }}
+        bordered={false}
       >
-        <Text type="primary" style={{ display: "block", marginBottom: 16, fontSize: 24, fontWeight: "bold" }}>
-          Create your account
-        </Text>
-        <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
-          It takes less than a minute.
-        </Text>
+        <div style={{ textAlign: "center", marginBottom: 8 }}>
+          <Title level={3} style={{ marginBottom: 4 }}>
+            Create your account
+          </Title>
+          <Text type="secondary">It takes less than a minute.</Text>
+        </div>
 
-        <Form.Item
-          name="firstName"
-          label="First name"
-          rules={[{ required: true, message: "Please enter your first name" }]}
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={onFinish}
+          scrollToFirstError
+          disabled={submitting}
         >
-          <Input />
-        </Form.Item>
+          {/* Names in one row on md+; stacked on small screens */}
+          <Row gutter={12}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="firstName"
+                label="First name"
+                rules={[{ required: true, message: "Please enter your first name" }]}
+              >
+                <Input prefix={<UserOutlined />} placeholder="First name" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="lastName"
+                label="Last name"
+                rules={[{ required: true, message: "Please enter your last name" }]}
+              >
+                <Input prefix={<UserOutlined />} placeholder="Last name" />
+              </Form.Item>
+            </Col>
+          </Row>
 
-        <Form.Item
-          name="lastName"
-          label="Last name"
-          rules={[{ required: true, message: "Please enter your last name" }]}
-        >
-          <Input />
-        </Form.Item>
+          <Form.Item
+            name="email"
+            label="E-mail"
+            rules={[
+              { type: "email", message: "Please enter a valid email" },
+              { required: true, message: "Please enter your email" },
+            ]}
+          >
+            <Input prefix={<MailOutlined />} placeholder="you@example.com" />
+          </Form.Item>
 
-        <Form.Item
-          name="email"
-          label="E-mail"
-          rules={[
-            { type: "email", message: "Please enter a valid email" },
-            { required: true, message: "Please enter your email" },
-          ]}
-        >
-          <Input />
-        </Form.Item>
+          <Form.Item
+            name="password"
+            label="Password"
+            rules={[
+              { required: true, message: "Please enter your password" },
+              { min: 6, message: "At least 6 characters" },
+            ]}
+            hasFeedback
+          >
+            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" />
+          </Form.Item>
 
-        <Form.Item
-          name="password"
-          label="Password"
-          rules={[{ required: true, message: "Please enter your password" }, { min: 6, message: "At least 6 characters" }]}
-          hasFeedback
-        >
-          <Input.Password />
-        </Form.Item>
+          <Form.Item
+            name="confirm"
+            label="Confirm password"
+            dependencies={["password"]}
+            hasFeedback
+            rules={[
+              { required: true, message: "Please confirm your password" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("password") === value) return Promise.resolve();
+                  return Promise.reject(new Error("The passwords do not match"));
+                },
+              }),
+            ]}
+          >
+            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" />
+          </Form.Item>
 
-        <Form.Item
-          name="confirm"
-          label="Confirm password"
-          dependencies={["password"]}
-          hasFeedback
-          rules={[
-            { required: true, message: "Please confirm your password" },
-            ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (!value || getFieldValue("password") === value) return Promise.resolve();
-                return Promise.reject(new Error("The passwords do not match"));
-              },
-            }),
-          ]}
-        >
-          <Input.Password />
-        </Form.Item>
-
-        <Form.Item {...tailFormItemLayout}>
-          <Button type="primary" htmlType="submit" loading={submitting} block>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={submitting}
+            block
+            style={{ height: 40, fontWeight: 600 }}
+          >
             Sign up
           </Button>
-        </Form.Item>
-      </Form>
+
+          <Divider style={{ margin: "16px 0" }} />
+
+          <div style={{ textAlign: "center" }}>
+            <Text type="secondary">
+              Already have an account?{" "}
+              <Link to="/login">Sign in</Link>
+            </Text>
+          </div>
+        </Form>
+      </Card>
     </div>
   );
 };

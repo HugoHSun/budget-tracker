@@ -23,7 +23,7 @@ export function AuthGuard({ children }: { children: JSX.Element }) {
 export function PublicOnly({ children }: { children: JSX.Element }) {
   const { status } = useAuth();
 
-  if (status === "idle" || status === "loading") return null;
+  if (status === "idle" || status === "loading") return <h1>Loading...</h1>;
   if (status === "authenticated") return <Navigate to="/dashboard" replace />;
 
   return children;
