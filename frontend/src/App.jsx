@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react'
 import { Button } from 'antd'
 import { Element } from 'react-scroll'
 import { Routes, Route, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import { AuthGuard, PublicOnly } from "@/auth/AuthGuard";
 import './App.css'
 
 import NavBar from './components/NavBar/NavBar.jsx'
@@ -68,11 +67,11 @@ function App() {
       <Route path="/" element={<LandingPage />} />
 
       {/* Auth Pages */}
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
+      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
 
       {/* Dashboard page */}
-      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/dashboard" element={<AuthGuard><Dashboard /></AuthGuard>} />
     </Routes>
   );
 }

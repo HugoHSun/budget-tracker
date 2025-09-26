@@ -4,8 +4,9 @@ import path from 'path'
 
 export default defineConfig(({ mode }) => {
   // load .env files + process.env; third arg '' lets us read any key
-  const env = loadEnv(mode, process.cwd(), '')
-  const target = env.VITE_PROXY_TARGET || 'http://localhost:8080'
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+
+  const PORT = Number(env.VITE_DEV_PORT ?? 5173);
 
   return {
     plugins: [react()],
@@ -15,12 +16,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      proxy: {
-        '/api': {
-          target,
-          changeOrigin: true,
-        },
-      },
+      port: PORT,
       watch: {
         usePolling: true,      // <--- enable polling
         interval: 100           // optional: check every 100ms (default is 100)

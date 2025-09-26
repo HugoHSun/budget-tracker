@@ -1,4 +1,4 @@
-import api from "./http-route"
+import { api } from "./http"
 
 class CategoryService {
   getAllByUser() {

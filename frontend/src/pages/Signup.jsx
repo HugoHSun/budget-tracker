@@ -1,58 +1,90 @@
-import React, { useState } from 'react';
-import {
-  Button,
-  Form,
-  Input,
-  theme,
-  Typography
-} from 'antd';
+import React, { useState } from "react";
+import { Button, Form, Input, theme, Typography, message } from "antd";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/auth/AuthProvider";
 
-// adapted from https://ant.design/components/form
 const formItemLayout = {
-  labelCol: {
-    xs: { span: 24 },
-    sm: { span: 10 },
-  },
-  wrapperCol: {
-    xs: { span: 24 },
-    sm: { span: 16 },
-  },
+  labelCol: { xs: { span: 24 }, sm: { span: 8 } },
+  wrapperCol: { xs: { span: 24 }, sm: { span: 16 } },
 };
 
-const tailFormItemLayout = {
-  wrapperCol: {} // i think this overwrites the wrapper style lol maybe can tweak this
-};
-
+const tailFormItemLayout = { wrapperCol: { xs: { span: 24 }, sm: { offset: 8, span: 16 } } };
 
 const Signup = () => {
   const [form] = Form.useForm();
-  // const onFinish = values => {
-  //   console.log('Received values of form: ', values);
-  // };
   const {
     token: { colorBgContainer },
   } = theme.useToken();
   const { Text } = Typography;
 
+  const navigate = useNavigate();
+  const { register } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+
+  const onFinish = async (values) => {
+    // Adjust this shape to your backend’s RegisterReq
+    const req = {
+      email: values.email,
+      firstName: values.firstName,
+      lastName: values.lastName,
+      password: values.password,
+    };
+
+    try {
+      setSubmitting(true);
+      await register(req);
+      message.success("Account created. Please sign in.");
+      navigate("/login", { replace: true, state: { email: values.email, registered: true } });
+    } catch (err) {
+      const apiMsg = err?.response?.data?.message;
+      message.error(apiMsg || "Sign up failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onFinishFailed = () => message.error("Please check the form and try again.");
+
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', minHeight: '100vh', alignItems: 'center', background: colorBgContainer}}>
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        minHeight: "100vh",
+        alignItems: "center",
+        background: colorBgContainer,
+      }}
+    >
       <Form
         {...formItemLayout}
         form={form}
         name="register"
-        // onFinish={onFinish}
-        style={{ maxWidth: 600 }}
+        onFinish={onFinish}
+        onFinishFailed={onFinishFailed}
+        style={{ maxWidth: 640, width: "100%" }}
         scrollToFirstError
+        layout="vertical"
+        disabled={submitting}
       >
-        
-        <Text type="primary" style={{ display: 'block', marginBottom: 16, fontSize: 24, fontWeight: 'bold' }}>Welcome to the Signup Page!</Text>
-        <Text type="primary" style={{ display: 'block', marginBottom: 16 }}>This is also placeholder text</Text>
-        
+        <Text type="primary" style={{ display: "block", marginBottom: 16, fontSize: 24, fontWeight: "bold" }}>
+          Create your account
+        </Text>
+        <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
+          It takes less than a minute.
+        </Text>
+
         <Form.Item
-          name="username"
-          label="Username"
-          tooltip="Please do not use your real name."
-          rules={[{ required: true, message: 'Please input your username!', whitespace: true }]}
+          name="firstName"
+          label="First name"
+          rules={[{ required: true, message: "Please enter your first name" }]}
+        >
+          <Input />
+        </Form.Item>
+
+        <Form.Item
+          name="lastName"
+          label="Last name"
+          rules={[{ required: true, message: "Please enter your last name" }]}
         >
           <Input />
         </Form.Item>
@@ -61,14 +93,8 @@ const Signup = () => {
           name="email"
           label="E-mail"
           rules={[
-            {
-              type: 'email',
-              message: 'The input is not valid E-mail!',
-            },
-            {
-              required: true,
-              message: 'Please input your E-mail!',
-            },
+            { type: "email", message: "Please enter a valid email" },
+            { required: true, message: "Please enter your email" },
           ]}
         >
           <Input />
@@ -77,12 +103,7 @@ const Signup = () => {
         <Form.Item
           name="password"
           label="Password"
-          rules={[
-            {
-              required: true,
-              message: 'Please input your password!',
-            },
-          ]}
+          rules={[{ required: true, message: "Please enter your password" }, { min: 6, message: "At least 6 characters" }]}
           hasFeedback
         >
           <Input.Password />
@@ -90,20 +111,15 @@ const Signup = () => {
 
         <Form.Item
           name="confirm"
-          label="Confirm Password"
-          dependencies={['password']}
+          label="Confirm password"
+          dependencies={["password"]}
           hasFeedback
           rules={[
-            {
-              required: true,
-              message: 'Please confirm your password!',
-            },
+            { required: true, message: "Please confirm your password" },
             ({ getFieldValue }) => ({
               validator(_, value) {
-                if (!value || getFieldValue('password') === value) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(new Error('The passwords do not match!'));
+                if (!value || getFieldValue("password") === value) return Promise.resolve();
+                return Promise.reject(new Error("The passwords do not match"));
               },
             }),
           ]}
@@ -112,12 +128,13 @@ const Signup = () => {
         </Form.Item>
 
         <Form.Item {...tailFormItemLayout}>
-          <Button type="primary" htmlType="submit">
-            Register
+          <Button type="primary" htmlType="submit" loading={submitting} block>
+            Sign up
           </Button>
         </Form.Item>
       </Form>
     </div>
   );
 };
+
 export default Signup;

@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
 import { FaChartPie } from "react-icons/fa6";
-
-
 import { MdCategory } from "react-icons/md";
-
-
 import { GoGoal } from "react-icons/go";
 import {
   MenuFoldOutlined,
@@ -13,6 +9,7 @@ import {
   SettingOutlined,
   DollarOutlined,
   AreaChartOutlined,
+  LogoutOutlined
 } from '@ant-design/icons';
 import { Button, Layout, Menu, theme } from 'antd';
 const { Header, Sider, Content } = Layout;
@@ -25,6 +22,8 @@ import AppLogo from '../../components/AppLogo/AppLogo.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
 import BudgetPage from './Budget/BudgetPage';
 import Categories from './Categories/Categories';
+import {useAuth} from "@/auth/AuthProvider.js";
+import {useNavigate} from "react-router-dom";
 
 
 // adapted from https://ant.design/components/layout
@@ -34,6 +33,14 @@ const Dashboard = () => {
   const {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
+
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
 
   const pages = [
@@ -97,19 +104,42 @@ const Dashboard = () => {
         />
       </Sider>
       <Layout>
-        <Header style={{ padding: 0, background: colorBgContainer, display: 'flex', alignItems: 'center' }}>
-          <Button
-            type="text"
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setCollapsed(!collapsed)}
-            style={{
-              fontSize: '16px',
-              width: 64,
-              height: 64,
-              marginLeft: '0',
-            }}
-          />
-          <AppLogo />
+        <Header
+          style={{
+            padding: 0,
+            background: colorBgContainer,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between", // pushes items to left & right
+          }}
+        >
+          {/* Left side: menu toggle + logo */}
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <Button
+              type="text"
+              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setCollapsed(!collapsed)}
+              style={{
+                fontSize: "16px",
+                width: 64,
+                height: 64,
+                marginLeft: 0,
+              }}
+            />
+            <AppLogo />
+          </div>
+
+          {/* Right side: logout */}
+          <div style={{ marginRight: 16 }}>
+            <Button
+              type="text"
+              icon={<LogoutOutlined />}
+              onClick={handleLogout}
+              style={{ fontSize: "16px" }}
+            >
+              Logout
+            </Button>
+          </div>
         </Header>
         <Content
           style={{
