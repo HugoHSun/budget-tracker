@@ -11,6 +11,6 @@ EXPOSE 8080 5005
 # 1) Gradle continuous compiler that rebuilds classes on changes
 # 2) bootRun to launch the app; Spring DevTools will restart on classpath changes
 CMD ["/bin/sh","-lc", "\
-  gradle -t classes --no-daemon & \
-  exec gradle bootRun --no-daemon \
+  ./gradlew -t classes --no-daemon & \
+  exec ./gradlew bootRun --no-daemon \
 "]

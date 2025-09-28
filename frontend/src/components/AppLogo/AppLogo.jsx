@@ -1,4 +1,3 @@
-import './AppLogo.css';
 import { Typography } from 'antd';
 const { Title } = Typography;
 
@@ -9,17 +8,19 @@ const AppLogo = () => {
         style={{
           width: 32,
           height: 32,
-          background: "linear-gradient(to right, #2563eb, #9333ea)",
+          background: "linear-gradient(135deg, #3b82f6, #6366f1)",
           borderRadius: 8,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <text style={{fontWeight: "bold", color: "white", fontSize: "16px"}}>$</text>
+        <span style={{fontWeight: "bold", color: "#f9fafb", fontSize: "16px"}}>
+          $
+        </span>
       </div>
-      <Title level={4} style={{ margin: 0, color: "#111827" }}>
-        FinanceTracker
+      <Title level={4} style={{margin: 0, color: "#1e293b"}}>
+        Finance Tracker
       </Title>
     </div>
   );

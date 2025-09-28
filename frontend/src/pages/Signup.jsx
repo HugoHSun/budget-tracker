@@ -162,10 +162,13 @@ const Signup = () => {
 
           <Divider style={{ margin: "16px 0" }} />
 
-          <div style={{ textAlign: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", textAlign: "center", gap: 8 }}>
             <Text type="secondary">
               Already have an account?{" "}
               <Link to="/login">Sign in</Link>
+            </Text>
+            <Text type="secondary">
+              <Link to="/">Go back home</Link>
             </Text>
           </div>
         </Form>

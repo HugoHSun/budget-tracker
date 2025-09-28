@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useMemo, useReducer } from
 import type { UserRes, LoginReq, RegisterReq } from "@/api/types";
 import { authService } from "@/api/authService";
 
+const LOGOUT_GUARD_KEY = "auth.loggedOut"
+
 type Status = "idle" | "loading" | "authenticated" | "anonymous";
 
 type State = {
@@ -52,6 +54,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       dispatch({ type: "BOOTSTRAP_START" });
+      if (sessionStorage.getItem(LOGOUT_GUARD_KEY) === "1") {
+        // User has logged out in another tab
+        if (!cancelled) dispatch({ type: "BOOTSTRAP_DONE", user: null });
+        return;
+      }
       const user = await authService.bootstrap(); // interceptor handles refresh
       if (!cancelled) dispatch({ type: "BOOTSTRAP_DONE", user });
     })();
@@ -65,11 +72,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Delegate to authService and update state
     async login(req: LoginReq) {
       const u = await authService.login(req);
+      sessionStorage.removeItem(LOGOUT_GUARD_KEY);
       dispatch({ type: "LOGIN_SUCCESS", user: u });
     },
 
     async logout() {
       await authService.logout();
+      sessionStorage.setItem(LOGOUT_GUARD_KEY, "1");
       dispatch({ type: "LOGOUT" });
     },
 

@@ -1,7 +1,156 @@
+/* NavBar.css */
+
+/* Design tokens (easy theming) */
+:root {
+  --nav-height: 64px;
+  --nav-bg: rgba(255, 255, 255, 0.75);
+  --nav-bg-solid: #ffffff;
+  --nav-border: rgba(17, 24, 39, 0.08);
+  --nav-shadow: 0 6px 24px rgba(17, 24, 39, 0.08);
+  --brand-color: #111827;
+  --link-color: #374151;
+  --link-active: #1f2937;
+  --link-hover: #111827;
+}
+
 .navbar {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    background: white;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  height: var(--nav-height);
+  display: flex;
+  align-items: center;
+  background: var(--nav-bg);
+  backdrop-filter: saturate(180%) blur(12px); /* subtle glass effect */
+  border-bottom: 1px solid var(--nav-border);
+  transition: background 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.navbar--scrolled {
+  background: var(--nav-bg-solid);
+  box-shadow: var(--nav-shadow);
+  border-bottom-color: transparent;
+}
+
+.navbar__inner {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Brand */
+.navbar__brand {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.navbar__brand:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Show a custom ring only when navigated via keyboard (focus-visible) */
+.navbar__brand:focus-visible {
+  outline: 2px solid #2563eb;   /* blue ring */
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Links */
+.navbar__links {
+  display: none;
+  justify-content: center;
+  gap: 24px;
+}
+
+.navbar__links a {
+  color: var(--link-color);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 8px 2px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+
+.navbar__links a:hover {
+  color: var(--link-hover);
+  border-bottom-color: rgba(37, 99, 235, 0.35); /* subtle hover underline */
+}
+
+.navbar__links a.is-active {
+  color: var(--link-active);
+  border-bottom-color: #2563eb; /* active underline */
+}
+
+/* Actions */
+.navbar__actions {
+  display: none;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Hamburger (mobile only) */
+.navbar__hamburger {
+  display: inline-flex;
+}
+
+/* Breakpoint: md and up -> show desktop nav */
+@media (min-width: 768px) {
+  .navbar__links {
+    display: inline-flex;
   }
-  
+  .navbar__actions {
+    display: inline-flex;
+  }
+  .navbar__hamburger {
+    display: none !important;
+  }
+}
+
+/* Drawer styles */
+.navbar__drawer .ant-drawer-header {
+  border-bottom: 1px solid var(--nav-border);
+}
+
+.drawer__content {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 16px;
+}
+
+.drawer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer__links a {
+  color: var(--link-color);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 10px 4px;
+  border-radius: 8px;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.drawer__links a:hover {
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--link-hover);
+}
+
+.drawer__actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}

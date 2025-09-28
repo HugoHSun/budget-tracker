@@ -51,9 +51,20 @@ function LandingPage() {
       <Element name="joinus" className="section joinus-section">
         <h2>Join Us</h2>
         <p>Start your journey towards smarter money management today</p>
-        <div className="btn-group">
-          <Button type="primary" onClick={() => navigate("/signup")}>Sign Up</Button>
-          <Button type="default" onClick={() => navigate("/login")}>Login</Button>
+
+        <Button
+          type="primary"
+          size="large"
+          className="joinus-btn"
+          onClick={() => navigate("/signup")}
+        >
+          Create your free account
+        </Button>
+
+        <div className="joinus-secondary">
+          <Button type="link" size="large" onClick={() => navigate("/login")}>
+            I already have an account
+          </Button>
         </div>
       </Element>
     </>

@@ -1,10 +1,7 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.TransactionDTO;
-import au.edu.sydney.uni.trackerbackend.model.Transaction;
-import au.edu.sydney.uni.trackerbackend.repository.TransactionRepository;
 import au.edu.sydney.uni.trackerbackend.service.TransactionService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

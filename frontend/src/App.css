@@ -116,3 +116,19 @@
   margin: 0 auto;
   max-width: 250px;
 }
+
+.joinus-btn {
+  height: 48px;
+  border-radius: 8px;
+  font-size: 1rem;
+  margin-top: 18px;
+}
+
+.joinus-secondary {
+  margin-top: 12px;
+}
+
+.joinus-secondary button {
+  font-size: 0.95rem;
+  color: #2563eb;
+}

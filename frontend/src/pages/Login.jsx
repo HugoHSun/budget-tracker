@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   Button,
   Card,
-  Checkbox,
   Form,
   Input,
   Typography,
@@ -99,9 +98,12 @@ const Login = () => {
 
           <Divider style={{ margin: "16px 0" }} />
 
-          <div style={{ textAlign: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", textAlign: "center", gap: 8 }}>
             <Text type="secondary">
               Don’t have an account? <Link to="/signup">Create one</Link>
+            </Text>
+            <Text type="secondary">
+              <Link to="/">Go back home</Link>
             </Text>
           </div>
         </Form>
