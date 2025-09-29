@@ -1,27 +1,18 @@
 import React, { useState, useEffect } from "react";
-import { Button, Form, Table, Row, Col, Space, Popconfirm, message, Layout } from "antd";
+import { Button, Table, Row, Col, Space, Popconfirm, message, Layout } from "antd";
 import { RiDeleteBin2Line, RiEdit2Line } from "react-icons/ri";
 import AddExpenseModal from "./AddExpense";
 import { PlusOutlined } from '@ant-design/icons';
-import TransactionService from '@/api/TransactionService.ts'
-import CategoryService from "@/api/CategoryService.js";
+import TransactionService from '@/api/TransactionService'
 
 import '../Subpage.css';
+import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
 
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [expenses, setExpenses] = useState([]);
 	const [expenseToEdit, setEditingExpense] = useState(null);
-  const [categories, setCategories] = useState([]);
-
-  const fetchCategories = async() => {
-    try {
-      const res = await CategoryService.list();
-      setCategories(res);
-    } catch(err) {
-      console.error("Failed to fetch categories:", err);
-    }
-  }
+  const { data: categories } = useCategoriesQuery();
 
 	const fetchTransactions = async() => {
 		try {
@@ -35,7 +26,6 @@ export default function ExpenseManagement() {
 
   //Fetch the categories and transactions
 	useEffect(() => {
-    fetchCategories();
 		fetchTransactions();
 	}, []);
 

@@ -54,11 +54,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       dispatch({ type: "BOOTSTRAP_START" });
+
       if (sessionStorage.getItem(LOGOUT_GUARD_KEY) === "1") {
         // User has logged out in another tab
-        if (!cancelled) dispatch({ type: "BOOTSTRAP_DONE", user: null });
+        dispatch({ type: "BOOTSTRAP_DONE", user: null });
         return;
       }
+
       const user = await authService.bootstrap(); // interceptor handles refresh
       if (!cancelled) dispatch({ type: "BOOTSTRAP_DONE", user });
     })();

@@ -7,14 +7,14 @@ import dayjs from 'dayjs';
 import { isSameWeek, isSameMonth, isSameYear } from '@/utils/dateCheck';
 
 import TransactionService from '@/api/TransactionService';
-import CategoryService from '@/api/CategoryService';
 
 import { TransactionsList } from './DashboardTransactionsList';
 import { SavingGoalsList } from './DashboardSavingGoalsList';
 import { BudgetsList } from './DashboardBudgetsList';
 import { SpendingByCategoryPieChart } from './DashboardSpendingAnalysis';
 import './Dashboard.css';
-import {useAuth} from "@/auth/AuthProvider.js";
+import {useAuth} from "@/auth/AuthProvider";
+import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -70,7 +70,7 @@ const DashboardHome = ({ setActiveKey }) => {
 
   const [ timeFilter, setTimeFilter ] = useState('week');
   const [transactions, setTransactions] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const { data: categories } = useCategoriesQuery();
 
   const fetchTransactions = async() => {
     try {
@@ -81,20 +81,8 @@ const DashboardHome = ({ setActiveKey }) => {
     }
   }
 
-  const fetchCategories = async() => {
-    try {
-      const res = await CategoryService.list();
-      setCategories(res);
-      console.log("Fetched categories:", res);
-    } catch(err) {
-      console.error("Failed to fetch categories:", err);
-    }
-  }
-
-
   useEffect(() => {
     fetchTransactions();
-    fetchCategories();
 
     // connect websocket
     const stompClient = new Client({

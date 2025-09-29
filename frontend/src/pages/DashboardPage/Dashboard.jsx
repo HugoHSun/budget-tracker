@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import { FaChartPie } from "react-icons/fa6";
 import { MdCategory } from "react-icons/md";
 import { GoGoal } from "react-icons/go";
@@ -24,10 +24,20 @@ import BudgetPage from './Budget/BudgetPage';
 import Categories from './Categories/Categories';
 import {useAuth} from "@/auth/AuthProvider.js";
 import {useNavigate} from "react-router-dom";
+import {useQueryClient} from "@tanstack/react-query";
+import {prefetchCategories} from "@/queries/useCategoriesQuery.js";
 
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    // Invalidate all queries when the dashboard mounts to ensure fresh data
+    qc.invalidateQueries();
+    prefetchCategories(qc);
+  }, [qc]);
+
   const [collapsed, setCollapsed] = useState(false);
   const [activeKey, setActiveKey] = useState('1'); // default to Dashboard
   const {
