@@ -93,7 +93,7 @@ const DashboardHome = ({ setActiveKey }) => {
         console.log("Connected to WebSocket");
 
         // Subscribe to topic - TODO change to only listen to changes related to user
-        stompClient.subscribe("/topic/transactions", (message) => {
+        stompClient.subscribe("/user/queue/transactions", (message) => {
           if (message.body) { // if there's an update
             console.log("Transaction table has an update");
             fetchTransactions();

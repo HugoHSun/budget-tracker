@@ -45,7 +45,7 @@ public class TransactionService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    notificationService.notifyTransactionUpdate();
+                    notificationService.notifyTransactionUpdate(userId);
                 }
             }
         );
@@ -71,7 +71,7 @@ public class TransactionService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    notificationService.notifyTransactionUpdate();
+                    notificationService.notifyTransactionUpdate(userId);
                 }
             }
         );
@@ -99,7 +99,7 @@ public class TransactionService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    notificationService.notifyTransactionUpdate();
+                    notificationService.notifyTransactionUpdate(userId);
                 }
             }
         );

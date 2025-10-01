@@ -4,6 +4,8 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import au.edu.sydney.uni.trackerbackend.model.Transaction;
 
+import java.lang.System;
+
 @Service
 public class TransactionNotificationService {
 
@@ -13,7 +15,8 @@ public class TransactionNotificationService {
         this.messagingTemplate = messagingTemplate;
     }
 
-    public void notifyTransactionUpdate() {
-        messagingTemplate.convertAndSend("/topic/transactions", 1);
+    public void notifyTransactionUpdate(Long userId) {
+        System.out.println(String.format("Send notification to %d", userId));
+        messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/transactions", 1);
     }
 }
