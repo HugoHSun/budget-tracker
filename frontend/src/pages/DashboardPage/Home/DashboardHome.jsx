@@ -15,6 +15,9 @@ import { SpendingByCategoryPieChart } from './DashboardSpendingAnalysis';
 import './Dashboard.css';
 import {useAuth} from "@/auth/AuthProvider";
 import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
+import {useTransactionsQuery} from "@/queries/useTransactionsQuery";
+import {useQueryClient} from "@tanstack/react-query";
+import {authService} from "@/api/authService";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -65,28 +68,17 @@ let savingGoals = [
 ];
 
 const DashboardHome = ({ setActiveKey }) => {
-
   let { user } = useAuth();
+  const queryClient = useQueryClient();
 
   const [ timeFilter, setTimeFilter ] = useState('week');
-  const [transactions, setTransactions] = useState([]);
   const { data: categories } = useCategoriesQuery();
-
-  const fetchTransactions = async() => {
-    try {
-      const res = await TransactionService.getAll();
-      setTransactions(res.data);
-    } catch (error) {
-      console.error("Failed to fetch transactions for Expense page:", error);
-    }
-  }
+  const { data: transactions = [], isLoading, error } = useTransactionsQuery();
 
   useEffect(() => {
-    fetchTransactions();
-
     // connect websocket
     const stompClient = new Client({
-      brokerURL: "ws://localhost:8080/ws",
+      brokerURL: "ws://localhost:8080/ws?token=" + authService.getAccessToken(),
       reconnectDelay: 5000, //auto-reconnect
       debug: (str) => console.log(str),
       onConnect: () => {
@@ -96,7 +88,7 @@ const DashboardHome = ({ setActiveKey }) => {
         stompClient.subscribe("/user/queue/transactions", (message) => {
           if (message.body) { // if there's an update
             console.log("Transaction table has an update");
-            fetchTransactions();
+            queryClient.invalidateQueries("transactions");
           }
         });
       },
@@ -105,11 +97,11 @@ const DashboardHome = ({ setActiveKey }) => {
     stompClient.activate();
 
     return () => stompClient.deactivate();
-  }, []);
+  }, [queryClient]);
 
   const now = new Date();
   // filter transactions based on time filter
-  const filteredTransactions = transactions.filter((tx) => {
+  const filteredTransactions = (transactions ?? []).filter((tx) => {
     const txDate = new Date(tx.date);
     if (timeFilter === "week") {
       return isSameWeek(txDate);
@@ -127,12 +119,12 @@ const DashboardHome = ({ setActiveKey }) => {
     .sort((a, b) => dayjs(b.date).diff(dayjs(a.date)));
 
   // sum of all expenses
-  const totalExpenses = transactions.reduce((sum, txn) => sum + txn.amount, 0);
+  const totalExpenses = transactions?.reduce((sum, txn) => sum + txn.amount, 0);
 
   // monthly expenses
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
-  const monthlyExpenses = transactions.filter(txn => {
+  const monthlyExpenses = transactions?.filter(txn => {
     const txnDate = new Date(txn.date);
     return txnDate.getMonth() === currentMonth && txnDate.getFullYear() === currentYear;
   });
