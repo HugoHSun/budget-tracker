@@ -27,6 +27,7 @@ import {useNavigate} from "react-router-dom";
 import {useQueryClient} from "@tanstack/react-query";
 import {prefetchCategories} from "@/queries/useCategoriesQuery.js";
 import {prefetchTransactions} from "@/queries/useTransactionsQuery.js";
+import {prefetchSavingsGoals} from "@/queries/useSavingsGoalsQuery.js";
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -37,6 +38,7 @@ const Dashboard = () => {
     qc.invalidateQueries();
     prefetchCategories(qc);
     prefetchTransactions(qc);
+    prefetchSavingsGoals(qc);
   }, [qc]);
 
   const [collapsed, setCollapsed] = useState(false);

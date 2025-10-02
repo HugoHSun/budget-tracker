@@ -6,42 +6,24 @@ import { PlusOutlined } from '@ant-design/icons';
 import TransactionService from '@/api/TransactionService'
 
 import '../Subpage.css';
+import {useQueryClient} from "@tanstack/react-query";
 import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
+import { useTransactionsQuery } from "@/queries/useTransactionsQuery";
 
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [expenses, setExpenses] = useState([]);
 	const [expenseToEdit, setEditingExpense] = useState(null);
+	const queryClient = useQueryClient();
   const { data: categories } = useCategoriesQuery();
-
-	const fetchTransactions = async() => {
-		try {
-			const res = await TransactionService.getAll();
-			setExpenses(res.data);
-		} catch (error) {
-			console.error("Failed to fetch transactions for Expense page:", error);
-		}
-	}
-
-
-  //Fetch the categories and transactions
-	useEffect(() => {
-		fetchTransactions();
-	}, []);
+	const { data: expenses } = useTransactionsQuery();
 
 	// add/edit handler
   const handleAddExpense = (expense) => {
 		// if editing:
 		if (expenseToEdit !== null) {
-			//update existing expense:
-			const updatedExpenses = expenses.map((exp) =>
-        exp.id === expenseToEdit.id ? expense : exp
-      );
-			setExpenses(updatedExpenses);
 			setEditingExpense(null);
 			message.success("Expense updated!");
 		} else {
-			setExpenses([...expenses, expense]);
 			message.success("Expense added successfully");
 		}
   };
@@ -49,16 +31,12 @@ export default function ExpenseManagement() {
 	// delete handler
 	const handleDelete = async(index) => {
     try {
-      //use mock user for now
       await TransactionService.delete(index.id);
-      setExpenses((prev) => prev.filter((exp) => exp.id !== index.id));
       message.info("Expense deleted");
     } catch (err){
       console.error("Error deleting expense: ", index.id);
       console.error(err.message);
     }
-
-
   };
 
   return (

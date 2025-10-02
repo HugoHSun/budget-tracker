@@ -9,7 +9,7 @@ const GoalFormModal = ({ open, mode = "add", title, initialValues, onSave, onCan
     if (open) {
       form.setFieldsValue({
         ...initialValues,
-        date: initialValues?.end_date ? dayjs(initialValues.end_date) : null
+        date: initialValues?.endDate ? dayjs(initialValues.endDate) : null
       });
     }
   }, [open, initialValues, form]);

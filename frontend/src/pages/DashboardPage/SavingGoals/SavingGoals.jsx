@@ -1,5 +1,5 @@
 import React, { useState} from 'react';
-import { Button, Col, DatePicker, Form, Input, InputNumber, Layout, Modal, Popconfirm, Progress, Row, Space, Table, Tooltip } from 'antd';
+import { Button, Col, DatePicker, Form, Input, InputNumber, Layout, message, Modal, Popconfirm, Progress, Row, Space, Table, Tooltip } from 'antd';
 import { EditOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { LiaPiggyBankSolid } from "react-icons/lia";
 import { RiDeleteBin2Line, RiEdit2Line } from "react-icons/ri";
@@ -9,49 +9,24 @@ import GoalFormModal from './GoalFormModal';
 import ContributeGoalModal from './ContributeGoalModal';
 import './SavingGoals.css';
 
+import SavingsGoalsService from '@/api/SavingsGoalsService';
+import { useSavingsGoalsQuery } from '@/queries/useSavingsGoalsQuery';
+import { useQueryClient } from "@tanstack/react-query";
+import { authService } from '@/api/authService';
+
 const { Header, Sider, Content, Footer } = Layout;
 
-// mock data - to be replaced with API call
-let data = [
-  {
-    goal_id: 1,
-    name: 'New Laptop',
-    description: 'Save for a new laptop - MacBook Pro',
-    target: 1500,
-    current_amount: 2500,
-    start_date: '2024-01-01',
-    end_date: '2024-12-31',
-  },
-  {
-    goal_id: 2,
-    name: 'Vacation',
-    description: 'Trip to Japan',
-    target: 3000,
-    current_amount: 1200,
-    start_date: '2024-06-01',
-    end_date: '2025-09-30',
-  },
-  {
-    goal_id: 3,
-    name: 'Emergency Fund',
-    description: 'Build an emergency fund',
-    target: 5000,
-    current_amount: 1000,
-    start_date: '2023-01-01',
-    end_date: null,
-  }
-];
-
-export function calculateDaysLeft(end_date) {
-  const endDate = new Date(end_date);
+export function calculateDaysLeft(endDate) {
+  const deadline = new Date(endDate);
   const today = new Date();
-  const timeDiff = endDate - today;
+  const timeDiff = deadline - today;
   const daysLeft = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
   return daysLeft;
 }
 
 const SavingGoals = () => {
-  const [goals, setGoals] = useState(data);
+  const queryClient = useQueryClient();
+  const { data: goals = [] } = useSavingsGoalsQuery();
   const [filter, setFilter] = useState('all'); // all, active, completed
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
@@ -67,9 +42,9 @@ const SavingGoals = () => {
 
   const filteredData = goals.filter(goal => {
     if (filter === 'active') {
-      return (new Date(goal.end_date) >= today && goal.current_amount < goal.target) || (goal.end_date === null && goal.current_amount < goal.target);
+      return (new Date(goal.endDate) >= today && goal.contributedAmount < goal.targetAmount) || (goal.endDate === null && goal.contributedAmount < goal.targetAmount);
     } else if (filter === 'completed') {
-      return goal.current_amount >= goal.target;
+      return goal.contributedAmount >= goal.targetAmount;
     }
     return true; // all
   });
@@ -83,27 +58,27 @@ const SavingGoals = () => {
     },
     {
       title: 'Target',
-      dataIndex: 'target',
+      dataIndex: 'targetAmount',
       key: 'target',
     },
     {
       title: 'Time left',
       key: 'deadline',
-      render: (_, { target, current_amount, end_date }) => {
-        if (current_amount >= target) return 'Completed';
-        if (!end_date) return 'No deadline';
-        const daysLeft = calculateDaysLeft(end_date);
+      render: (_, { targetAmount, contributedAmount, endDate }) => {
+        if (contributedAmount >= targetAmount) return 'Completed';
+        if (!endDate) return 'No deadline';
+        const daysLeft = calculateDaysLeft(endDate);
         return daysLeft > 0 ? `${daysLeft} days` : 'Deadline passed';
       },
     },
     {
       title: 'Progress',
       key: 'progress',
-      render: (_, { current_amount, target }) => (
-        <Tooltip title={`Current: $${current_amount}`}>
+      render: (_, { contributedAmount, targetAmount }) => (
+        <Tooltip title={`Current: $${contributedAmount}`}>
           <Progress
             type="circle"
-            percent={((current_amount / target) * 100).toFixed(0)}
+            percent={((contributedAmount / targetAmount) * 100).toFixed(0)}
             size="small"
           />
         </Tooltip>
@@ -113,11 +88,11 @@ const SavingGoals = () => {
       title: '',
       key: 'action',
       render: (_, record ) => {
-        const daysLeft = calculateDaysLeft(record.end_date);
+        const daysLeft = calculateDaysLeft(record.endDate);
         
         return (
           <Space size="middle">
-            {(record.current_amount >= record.target || (daysLeft < 0 && record.goal)) ? null :
+            {(record.contributedAmount >= record.targetAmount || (daysLeft < 0 && record.goal)) ? null :
               <Tooltip title="Contribute"><Button type="link" icon={<LiaPiggyBankSolid size='2.2em'/>}
                 onClick={() => {
                   setSelectedGoal(record)
@@ -145,20 +120,21 @@ const SavingGoals = () => {
     }
   ]
 
-  const handleAddGoal = (values) => {
-    // TODO: API Call
+  const handleAddGoal = async (values) => {
     const newGoal = {
-      goal_id: goals.length + 1,
       name: values.name,
       description: values.description || '',
       target: values.target,
-      current_amount: 0,
-      start_date: new Date().toISOString().split("T")[0],
-      end_date: values.date ? values.date.format('YYYY-MM-DD') : null,
+      endDate: values.date ? values.date.format('YYYY-MM-DD') : null,
     };
-    setGoals([...goals, newGoal]);
 
-    console.log("Add goal:", values);
+    try {
+      await SavingsGoalsService.create(newGoal);
+      message.success("Created new goal!");
+    } catch (error) {
+      console.log("Error creating goal:", error);
+      message.error("Failed to create goal. Please try again.");
+    }
     setShowAddGoalModal(false);
   }
 
@@ -172,7 +148,7 @@ const SavingGoals = () => {
           name: values.name,
           description: values.description || '',
           target: values.target, 
-          end_date: values.date ? values.date.format('YYYY-MM-DD') : null,
+          endDate: values.date ? values.date.format('YYYY-MM-DD') : null,
         }
       : goal
     ));
@@ -193,11 +169,11 @@ const SavingGoals = () => {
       goal.goal_id === selectedGoal.goal_id 
         ? {
           ...goal,
-          current_amount: goal.current_amount + values.amount,
+          contributedAmount: goal.contributedAmount + values.amount,
         }
       : goal
     ));
-    console.log(`Contribute to goal ${selectedGoal.name} with ${values.amount} -> current amount: ${selectedGoal.current_amount + values.amount}`);
+    console.log(`Contribute to goal ${selectedGoal.name} with ${values.amount} -> current amount: ${selectedGoal.contributedAmount + values.amount}`);
     setShowContributeGoalModal(false);
     setSelectedGoal(null);
   }
@@ -206,7 +182,7 @@ const SavingGoals = () => {
     <Layout className="subpageLayout">
       <Row justify="space-between" align="middle" className="saving-goals-header">
         <Col>
-          <h2 className="saving-goals-title">🏆 Saving Goals</h2>
+          <h2 className="saving-goals-title">🏆 Savings Goals</h2>
         </Col>
         <Col>
           <button onClick={() => setShowAddGoalModal(true)} className="add-goal-btn"><PlusOutlined/> Add Goal</button>
@@ -253,11 +229,10 @@ const SavingGoals = () => {
           >
             { selectedGoal && (() => {
               // calculate days left
-              
-              const startDate = new Date(selectedGoal.start_date);
-              const daysLeft = calculateDaysLeft(selectedGoal.end_date);
-              let days =  (selectedGoal.current_amount >= selectedGoal.target ? 'Completed' : (daysLeft > 0 ? `${daysLeft} days` : 'Deadline passed'));
-              if (selectedGoal.end_date === null && selectedGoal.current_amount < selectedGoal.target) {
+              const startDate = new Date(selectedGoal.createdAt);
+              const daysLeft = calculateDaysLeft(selectedGoal.endDate);
+              let days =  (selectedGoal.contributedAmount >= selectedGoal.targetAmount ? 'Completed' : (daysLeft > 0 ? `${daysLeft} days` : 'Deadline passed'));
+              if (selectedGoal.endDate === null && selectedGoal.contributedAmount < selectedGoal.targetAmount) {
                 days = <IoIosInfinite size={20}/>;
               }
 
@@ -271,7 +246,7 @@ const SavingGoals = () => {
                     <Sider width="25%" className="goal-details-sider">
                     <Progress
                       type="circle"
-                      percent={(( selectedGoal.current_amount / selectedGoal.target) * 100).toFixed(0)}
+                      percent={(( selectedGoal.contributedAmount / selectedGoal.targetAmount) * 100).toFixed(0)}
                       size="small"
                     />
                     </Sider>
@@ -279,9 +254,9 @@ const SavingGoals = () => {
                   <Content className="goal-details-content">
                     <table>
                       <tbody>
-                        <tr><td width="70%"><strong>Target</strong></td><td width="10%"></td><td>${selectedGoal.target}</td></tr>
+                        <tr><td width="70%"><strong>Target</strong></td><td width="10%"></td><td>${selectedGoal.targetAmount}</td></tr>
                         <tr><td width="70%"><strong>Time to reach your goal</strong></td><td width="10%"></td><td>{days}</td></tr>
-                        <tr><td width="70%"><strong>Saved since {startDate.getDate()} {startDate.toLocaleString('en-US', {month: 'short'})} {startDate.getFullYear()}</strong></td><td width="10%"></td><td>${selectedGoal.current_amount}</td></tr>
+                        <tr><td width="70%"><strong>Saved since {startDate.getDate()} {startDate.toLocaleString('en-US', {month: 'short'})} {startDate.getFullYear()}</strong></td><td width="10%"></td><td>${selectedGoal.contributedAmount}</td></tr>
                       </tbody>
                     </table>
                   </Content>
