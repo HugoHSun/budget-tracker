@@ -53,7 +53,7 @@ const DashboardHome = ({ setActiveKey }) => {
       onConnect: () => {
         console.log("Connected to WebSocket");
 
-        // Subscribe to topic
+        // Subscribe to user-specific queue
         stompClient.subscribe("/user/queue/transactions", (message) => {
           if (message.body) { // if there's an update
             console.log("Transaction table has an update");
