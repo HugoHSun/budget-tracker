@@ -108,7 +108,7 @@ const SavingGoals = () => {
             />
             <Popconfirm
               title="Delete this goal?"
-              onConfirm={() => handleDeleteGoal(record.goal_id)}
+              onConfirm={() => handleDeleteGoal(record.id)}
               okText="Yes"
               cancelText="No"
             >
@@ -138,42 +138,49 @@ const SavingGoals = () => {
     setShowAddGoalModal(false);
   }
 
-  const handleUpdateGoal = (values) => {
-    // TODO: API call
+  const handleUpdateGoal = async (values) => {
     if (!selectedGoal) return;
-    setGoals(goals.map(goal => 
-      goal.goal_id === selectedGoal.goal_id 
-        ? {
-          ...goal,
-          name: values.name,
-          description: values.description || '',
-          target: values.target, 
-          endDate: values.date ? values.date.format('YYYY-MM-DD') : null,
-        }
-      : goal
-    ));
-    console.log("Updated goal:", values);
+    const updatedGoal = {
+      name: values.name,
+      description: values.description || '',
+      target: values.target,
+      endDate: values.date ? values.date.format('YYYY-MM-DD') : null,
+    };
+
+    try {
+      await SavingsGoalsService.update(selectedGoal.id, updatedGoal);
+      message.success("Updated goal!");
+    } catch (error) {
+      console.log("Error updating goal:", error);
+      message.error("Failed to update goal. Please try again.");
+    }    
     setShowEditGoalModal(false);
     setSelectedGoal(null);
   }
   
-  const handleDeleteGoal = (goal_id) => {
-    // TODO: API Call
-    setGoals(goals.filter(goal => goal.goal_id !== goal_id));
+  const handleDeleteGoal = async (goal_id) => {
+    try {
+      await SavingsGoalsService.delete(goal_id);
+      message.info("Goal deleted");
+    } catch (error) {
+      console.log("Error deleting goal:", error);
+      message.error("Failed to delete goal. Please try again.");
+    }
   };
 
-  const handleContributeGoal = (values) => {
-    // TODO: API Call
+  const handleContributeGoal = async (values) => {
     if (!selectedGoal) return;
-    setGoals(goals.map(goal => 
-      goal.goal_id === selectedGoal.goal_id 
-        ? {
-          ...goal,
-          contributedAmount: goal.contributedAmount + values.amount,
-        }
-      : goal
-    ));
-    console.log(`Contribute to goal ${selectedGoal.name} with ${values.amount} -> current amount: ${selectedGoal.contributedAmount + values.amount}`);
+    const data = {
+      amount: values.amount,
+    };
+
+    try {
+      await SavingsGoalsService.contribute(selectedGoal.id, data);
+      message.success("Contributed!");
+    } catch (error) {
+      console.log("Error contributing to goal:", error);
+      message.error("Failed to contribute. Please try again.");
+    }
     setShowContributeGoalModal(false);
     setSelectedGoal(null);
   }
@@ -252,7 +259,7 @@ const SavingGoals = () => {
                     </Sider>
                   </Layout>
                   <Content className="goal-details-content">
-                    <table>
+                    <table style={{ width: '90%'}}>
                       <tbody>
                         <tr><td width="70%"><strong>Target</strong></td><td width="10%"></td><td>${selectedGoal.targetAmount}</td></tr>
                         <tr><td width="70%"><strong>Time to reach your goal</strong></td><td width="10%"></td><td>{days}</td></tr>

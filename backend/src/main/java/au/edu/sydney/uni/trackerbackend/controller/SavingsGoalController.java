@@ -37,6 +37,11 @@ public class SavingsGoalController {
         LocalDate endDate
     ) {}
 
+    public record ContributeGoalReq (
+        @Positive @Min(value = 1, message = "Amount to contribute must be at least $1")
+        BigDecimal amount
+    ) {}
+
     @GetMapping
     public ResponseEntity<List<SavingsGoalRes>> getAllSavingsGoals(@AuthenticationPrincipal(expression = "id") long userId){
         List<SavingsGoalRes> savingsGoals = goalService.getAllGoals(userId);
@@ -54,5 +59,43 @@ public class SavingsGoalController {
             .status(HttpStatus.CREATED)
             .header(HttpHeaders.LOCATION, location)
             .body(newGoal);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<SavingsGoalRes> update(
+        @AuthenticationPrincipal(expression = "id") long userId,
+        @PathVariable Long id,
+        @Valid @RequestBody CreateOrUpdateGoalReq request
+    ) {
+        SavingsGoalRes updatedGoal = goalService.updateSavingsGoal(userId, id, request.name(), request.description(), request.target(), request.endDate());
+        var location = "/api/goals/" + updatedGoal.id();
+        return ResponseEntity
+            .status(HttpStatus.OK)
+            .header(HttpHeaders.LOCATION, location)
+            .body(updatedGoal);
+    }
+
+    @PostMapping("/{id}/contribute")
+    public ResponseEntity<SavingsGoalRes> contribute(
+        @AuthenticationPrincipal(expression = "id") long userId,
+        @PathVariable Long id,
+        @Valid @RequestBody ContributeGoalReq request
+    ) {
+        SavingsGoalRes updatedGoal = goalService.contributeSavingsGoal(userId, id, request.amount());
+        System.out.printf("CONTRIBUTED GOAL %s %.2f%n", updatedGoal.name(), updatedGoal.contributedAmount());
+        var location = "/api/goals/" + updatedGoal.id();
+        return ResponseEntity
+            .status(HttpStatus.OK)
+            .header(HttpHeaders.LOCATION, location)
+            .body(updatedGoal);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+        @AuthenticationPrincipal(expression = "id") Long userId,
+        @PathVariable Long id
+    ) {
+        goalService.deleteSavingsGoal(userId, id);
+        return ResponseEntity.noContent().build();
     }
 }

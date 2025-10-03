@@ -16,6 +16,10 @@ class SavingsGoalsService {
     update(id, data) {
       return api.put(`/goals/${id}`, data)
     }
+
+    contribute(id, data) {
+      return api.post(`/goals/${id}/contribute`, data)
+    }
 }
 
 export default new SavingsGoalsService();
