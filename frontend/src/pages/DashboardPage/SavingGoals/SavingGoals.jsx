@@ -11,8 +11,6 @@ import './SavingGoals.css';
 
 import SavingsGoalsService from '@/api/SavingsGoalsService';
 import { useSavingsGoalsQuery } from '@/queries/useSavingsGoalsQuery';
-import { useQueryClient } from "@tanstack/react-query";
-import { authService } from '@/api/authService';
 
 const { Header, Sider, Content, Footer } = Layout;
 
@@ -25,7 +23,6 @@ export function calculateDaysLeft(endDate) {
 }
 
 const SavingGoals = () => {
-  const queryClient = useQueryClient();
   const { data: goals = [] } = useSavingsGoalsQuery();
   const [filter, setFilter] = useState('all'); // all, active, completed
   const [isModalVisible, setIsModalVisible] = useState(false);
