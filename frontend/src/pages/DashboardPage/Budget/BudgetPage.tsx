@@ -7,6 +7,7 @@ import BudgetModal from "./BudgetModal";
 import {PlusOutlined} from "@ant-design/icons";
 
 import '../Subpage.css';
+import './Budgets.css';
 
 export default function BudgetPage() {
   const [data, setData] = useState<MonthlyBudgetSummary[]>([]);
@@ -18,14 +19,14 @@ export default function BudgetPage() {
 
   return (
     <Layout className="subpageLayout">
-      <Row justify="space-between" align="middle" style={{ marginBottom: 50 }}>
+      <Row justify="space-between" align="middle" className="budgets-header">
         <Col>
-          <h2 style={{ margin: 0 }}>Monthly Budgets</h2>
+          <h2 style={{ margin: 0 }}>💰 Budgets</h2>
         </Col>
         <Col>
-          <Button type="primary" onClick={() => { setEditing(null); setModalOpen(true); }}>
-            <PlusOutlined/> New Budget
-          </Button>
+          <button onClick={() => { setEditing(null); setModalOpen(true); }} className="add-budget-btn">
+            <PlusOutlined/> Add Budget
+          </button>
         </Col>
       </Row>
 

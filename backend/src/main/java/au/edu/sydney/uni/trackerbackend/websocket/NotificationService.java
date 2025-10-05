@@ -21,4 +21,8 @@ public class NotificationService {
     public void notifySavingGoalsUpdate(Long userId) {
         messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/goals", 1);
     }
+
+    public void notifyBudgetsUpdate(Long userId) {
+        messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/budgets", 1);
+    }
 }

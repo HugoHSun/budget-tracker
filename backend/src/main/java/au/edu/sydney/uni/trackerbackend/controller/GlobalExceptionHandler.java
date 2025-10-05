@@ -3,6 +3,7 @@ package au.edu.sydney.uni.trackerbackend.controller;
 import au.edu.sydney.uni.trackerbackend.dto.ErrorRes;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -59,6 +60,28 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorRes> handleBadJson(HttpMessageNotReadableException ex) {
         return ResponseEntity.badRequest().body(new ErrorRes("MALFORMED_JSON", "Request body is invalid or unreadable"));
+    }
+
+    // Database trigger failure and unique constraints
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorRes> handleDataIntegrity(DataIntegrityViolationException ex) {
+
+        // 1. Get the specific database error message
+        String rootMessage = ex.getRootCause() != null ? ex.getRootCause().getMessage() : ex.getMessage();
+
+        // 2. Check for the known trigger error message
+        if (rootMessage != null && rootMessage.contains("Category budget sum")) {
+            // Return 400 Bad Request for a clean business error
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorRes("BAD REQUEST", "Business rule violation: " + rootMessage));
+        } else if (rootMessage != null && rootMessage.contains("less than the sum of existing category budgets")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorRes("BAD REQUEST", "Business rule violation: " + rootMessage));
+        }
+
+        // 3. For any other integrity violation, return 500 or a generic 400
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(new ErrorRes("INTERNAL_SERVER_ERROR", "Database integrity error: " + rootMessage));
     }
 
     // 500: last-resort fallback

@@ -1,0 +1,15 @@
+/* Row heading area */
+.budgets-header {
+  margin-bottom: 50px;
+}
+
+/* Page title */
+.saving-goals-title {
+  margin: 0;
+}
+
+/* Add Budget button */
+.add-budget-btn {
+  color: blue;
+  background: white;
+}

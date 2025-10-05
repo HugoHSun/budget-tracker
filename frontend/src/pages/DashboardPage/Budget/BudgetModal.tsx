@@ -4,7 +4,7 @@ import {
   Form,
   DatePicker,
   InputNumber,
-  Input,
+  Select,
   Switch,
   Radio,
   Space,
@@ -15,6 +15,7 @@ import {
 } from "antd";
 import type { Budget } from "@/types/budget";
 import dayjs, { Dayjs } from "dayjs";
+import { useCategoriesQuery } from "@/queries/useCategoriesQuery";
 
 type InitialState =
   | undefined
@@ -35,6 +36,7 @@ const DEFAULT_ALERTS = [25, 50, 75, 100] as const;
 
 export default function BudgetModal({ initial, onSave, onCancel }: Props) {
   const [form] = Form.useForm();
+  const { data: categories = [] } = useCategoriesQuery();
 
   const isEditing = !!initial?.budget;
 
@@ -121,7 +123,9 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
           </Col>
 
           {/* Category-only fields */}
-          <CategoryFields form={form} />
+          <Col span={24}>
+            <CategoryFields form={form} categories={categories}/>
+          </Col>
 
           <Col span={12}>
             <Form.Item
@@ -174,31 +178,25 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
 }
 
 /** Renders & binds categoryId/name only when kind === 'category' */
-function CategoryFields({ form }: { form: any }) {
+function CategoryFields({ form, categories }: { form: any, categories?: { id: string; name: string; icon: string }[] }) {
   const kind: Kind = Form.useWatch("kind", form);
   if (kind !== "category") return null;
 
   return (
-    <>
-      <Col span={12}>
-        <Form.Item
-          name="categoryId"
-          label="Category ID"
-          rules={[{ required: true, message: "Provide a category ID (e.g. 'groceries')" }]}
-        >
-          <Input placeholder="e.g. groceries" />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item
-          name="categoryName"
-          label="Category name"
-          rules={[{ required: true, message: "Provide a category name" }]}
-        >
-          <Input placeholder="e.g. Groceries" />
-        </Form.Item>
-      </Col>
-    </>
+    <Form.Item
+      name="categoryId"
+      label="Category ID"
+      rules={[{ required: true, message: "Please selcet a category" }]}
+      style={{ width: "100%" }}
+    >
+      <Select>
+        {categories?.map((c) => (
+          <Select.Option key={c.id} value={c.id}>
+            {`${c.icon} ${c.name}`}
+          </Select.Option>
+        ))}
+      </Select>
+    </Form.Item>
   );
 }
 
