@@ -7,7 +7,7 @@ import au.edu.sydney.uni.trackerbackend.model.Transaction;
 import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
 import au.edu.sydney.uni.trackerbackend.repository.TransactionRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
-import au.edu.sydney.uni.trackerbackend.websocket.TransactionNotificationService;
+import au.edu.sydney.uni.trackerbackend.websocket.NotificationService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,9 +23,9 @@ public class TransactionService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
-    private final TransactionNotificationService notificationService;
+    private final NotificationService notificationService;
     @Autowired
-    public TransactionService(UserRepository userRepository, CategoryRepository categoryRepository, TransactionRepository transactionRepository, TransactionNotificationService notificationService) {
+    public TransactionService(UserRepository userRepository, CategoryRepository categoryRepository, TransactionRepository transactionRepository, NotificationService notificationService) {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
@@ -45,7 +45,7 @@ public class TransactionService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    notificationService.notifyTransactionUpdate();
+                    notificationService.notifyTransactionUpdate(userId);
                 }
             }
         );
@@ -71,7 +71,7 @@ public class TransactionService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    notificationService.notifyTransactionUpdate();
+                    notificationService.notifyTransactionUpdate(userId);
                 }
             }
         );
@@ -99,7 +99,7 @@ public class TransactionService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    notificationService.notifyTransactionUpdate();
+                    notificationService.notifyTransactionUpdate(userId);
                 }
             }
         );

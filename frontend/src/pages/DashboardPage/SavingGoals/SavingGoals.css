@@ -44,6 +44,7 @@
 .goal-details-content {
   min-height: 120px;
   background-color: #fff;
+  width: 100%;
   /* padding: 16px; */
 }
 

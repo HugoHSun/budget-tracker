@@ -9,7 +9,8 @@ const GoalFormModal = ({ open, mode = "add", title, initialValues, onSave, onCan
     if (open) {
       form.setFieldsValue({
         ...initialValues,
-        date: initialValues?.end_date ? dayjs(initialValues.end_date) : null
+        target: initialValues?.targetAmount || null,
+        date: initialValues?.endDate ? dayjs(initialValues.endDate) : null
       });
     }
   }, [open, initialValues, form]);
@@ -46,7 +47,7 @@ const GoalFormModal = ({ open, mode = "add", title, initialValues, onSave, onCan
       <Form 
         form={form} 
         layout="vertical" 
-        name="goal_form"
+        name={mode === "add" ? "add_goal_form" : "edit_goal_form"}
       >
         <Form.Item
           name="name"
@@ -73,7 +74,7 @@ const GoalFormModal = ({ open, mode = "add", title, initialValues, onSave, onCan
             style={{ width: '100%' }}
             min="1"
             step="0.01"
-            precision={4}
+            precision={2}
           />
         </Form.Item>
         <Form.Item 

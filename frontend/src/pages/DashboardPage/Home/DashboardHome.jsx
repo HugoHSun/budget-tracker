@@ -6,8 +6,6 @@ import dayjs from 'dayjs';
 
 import { isSameWeek, isSameMonth, isSameYear } from '@/utils/dateCheck';
 
-import TransactionService from '@/api/TransactionService';
-
 import { TransactionsList } from './DashboardTransactionsList';
 import { SavingGoalsList } from './DashboardSavingGoalsList';
 import { BudgetsList } from './DashboardBudgetsList';
@@ -15,6 +13,10 @@ import { SpendingByCategoryPieChart } from './DashboardSpendingAnalysis';
 import './Dashboard.css';
 import {useAuth} from "@/auth/AuthProvider";
 import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
+import {useTransactionsQuery} from "@/queries/useTransactionsQuery";
+import { useSavingsGoalsQuery } from '@/queries/useSavingsGoalsQuery';
+import {useQueryClient} from "@tanstack/react-query";
+import {authService} from "@/api/authService";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -34,69 +36,35 @@ let budgets = [
   { budget_id: 9, category_id: 9, category: 'Other', budget: 300 },
 ]
 
-let savingGoals = [
-  {
-    goal_id: 1,
-    name: 'New Laptop',
-    description: 'Save for a new laptop - MacBook Pro',
-    target: 1500,
-    current_amount: 2500,
-    start_date: '2024-01-01',
-    end_date: '2024-12-31',
-  },
-  {
-    goal_id: 2,
-    name: 'Vacation',
-    description: 'Trip to Japan',
-    target: 3000,
-    current_amount: 1200,
-    start_date: '2024-06-01',
-    end_date: '2025-09-30',
-  },
-  {
-    goal_id: 3,
-    name: 'Emergency Fund',
-    description: 'Build an emergency fund',
-    target: 5000,
-    current_amount: 1000,
-    start_date: '2023-01-01',
-    end_date: null,
-  }
-];
-
 const DashboardHome = ({ setActiveKey }) => {
-
   let { user } = useAuth();
+  const queryClient = useQueryClient();
 
   const [ timeFilter, setTimeFilter ] = useState('week');
-  const [transactions, setTransactions] = useState([]);
   const { data: categories } = useCategoriesQuery();
-
-  const fetchTransactions = async() => {
-    try {
-      const res = await TransactionService.getAll();
-      setTransactions(res.data);
-    } catch (error) {
-      console.error("Failed to fetch transactions for Expense page:", error);
-    }
-  }
-
+  const { data: transactions = [], isLoading, error } = useTransactionsQuery();
+  const { data: savingGoals = [] } = useSavingsGoalsQuery();
   useEffect(() => {
-    fetchTransactions();
-
     // connect websocket
     const stompClient = new Client({
-      brokerURL: "ws://localhost:8080/ws",
+      brokerURL: "ws://localhost:8080/ws?token=" + authService.getAccessToken(),
       reconnectDelay: 5000, //auto-reconnect
       debug: (str) => console.log(str),
       onConnect: () => {
         console.log("Connected to WebSocket");
 
-        // Subscribe to topic - TODO change to only listen to changes related to user
-        stompClient.subscribe("/topic/transactions", (message) => {
+        // Subscribe to user-specific queue
+        stompClient.subscribe("/user/queue/transactions", (message) => {
           if (message.body) { // if there's an update
             console.log("Transaction table has an update");
-            fetchTransactions();
+            queryClient.invalidateQueries("transactions");
+          }
+        });
+
+        stompClient.subscribe("/user/queue/goals", (message) => {
+          if (message.body) { // if there's an update
+            console.log("Savings Goals table has an update");
+            queryClient.invalidateQueries("goals");
           }
         });
       },
@@ -105,11 +73,11 @@ const DashboardHome = ({ setActiveKey }) => {
     stompClient.activate();
 
     return () => stompClient.deactivate();
-  }, []);
+  }, [queryClient]);
 
   const now = new Date();
   // filter transactions based on time filter
-  const filteredTransactions = transactions.filter((tx) => {
+  const filteredTransactions = (transactions ?? []).filter((tx) => {
     const txDate = new Date(tx.date);
     if (timeFilter === "week") {
       return isSameWeek(txDate);
@@ -127,12 +95,12 @@ const DashboardHome = ({ setActiveKey }) => {
     .sort((a, b) => dayjs(b.date).diff(dayjs(a.date)));
 
   // sum of all expenses
-  const totalExpenses = transactions.reduce((sum, txn) => sum + txn.amount, 0);
+  const totalExpenses = transactions?.reduce((sum, txn) => sum + txn.amount, 0);
 
   // monthly expenses
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
-  const monthlyExpenses = transactions.filter(txn => {
+  const monthlyExpenses = transactions?.filter(txn => {
     const txnDate = new Date(txn.date);
     return txnDate.getMonth() === currentMonth && txnDate.getFullYear() === currentYear;
   });
