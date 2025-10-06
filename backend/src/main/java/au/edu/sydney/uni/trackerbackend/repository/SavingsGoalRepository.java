@@ -8,6 +8,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SavingsGoalRepository extends JpaRepository<SavingsGoal, Long> {
-    List<SavingsGoal> findByUser(Optional<User> user);
+    List<SavingsGoal> findByUserId(Long userId);
     Optional<SavingsGoal> findByUserIdAndId(Long userId, Long id);
 }

@@ -82,7 +82,6 @@ public class SavingsGoalController {
         @Valid @RequestBody ContributeGoalReq request
     ) {
         SavingsGoalRes updatedGoal = goalService.contributeSavingsGoal(userId, id, request.amount());
-        System.out.printf("CONTRIBUTED GOAL %s %.2f%n", updatedGoal.name(), updatedGoal.contributedAmount());
         var location = "/api/goals/" + updatedGoal.id();
         return ResponseEntity
             .status(HttpStatus.OK)

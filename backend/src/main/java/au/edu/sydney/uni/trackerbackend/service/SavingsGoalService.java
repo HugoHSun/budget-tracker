@@ -43,7 +43,7 @@ public class SavingsGoalService {
 
     @Transactional
     public List<SavingsGoalRes> getAllGoals(Long userId) {
-        List<SavingsGoal> goalsList = goalRepo.findByUser(userRepo.findById(userId));
+        List<SavingsGoal> goalsList = goalRepo.findByUserId(userId);
         List<SavingsGoalRes> goalsResList = new ArrayList<SavingsGoalRes>();
         for (SavingsGoal goal : goalsList) {
             SavingsGoalRes res = toRes(goal);
@@ -136,20 +136,14 @@ public class SavingsGoalService {
 
     @Transactional
     public SavingsGoalRes contributeSavingsGoal(Long userId, Long goalId, BigDecimal amountToContribute){
-        System.out.println(String.format("CONTRIBUTE GOAL %s %s - %.2f", userId, goalId, amountToContribute));
         if (amountToContribute.compareTo(BigDecimal.ONE) <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount to contribute must be at least $1");
         }
         SavingsGoal goal = goalRepo.findByUserIdAndId(userId, goalId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Savings goal not found"));
-        System.out.println("CONTRIBUTE GOAL _ ABLE TO FIND GOAL");
-        System.out.println(goal);
         BigDecimal newContributedAmount = goal.getContributedAmount().add(amountToContribute);
-        System.out.printf("UPDATE TO %.2f%n", newContributedAmount);
         goal.setContributedAmount(newContributedAmount);
         goal = goalRepo.save(goal);
-        System.out.println("CONTRIBUTE GOAL - UPDATED");
-        System.out.println(goal);
         TransactionSynchronizationManager.registerSynchronization(
             new TransactionSynchronization() {
                 @Override
