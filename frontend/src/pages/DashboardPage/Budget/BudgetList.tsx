@@ -75,6 +75,9 @@ export default function BudgetList({ monthlyBudget, onEdit, onDelete }: Props) {
     <List
       itemLayout="vertical"
       dataSource={data}
+      pagination={{
+        pageSize: 5
+      }}
       renderItem={(b) => (
         <BudgetItemCard
           yearMonth={yearMonth}

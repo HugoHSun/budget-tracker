@@ -2,6 +2,10 @@ import React from "react";
 import { Button, Col, Divider, List, Popconfirm, Progress, Row, Space, Tag } from "antd";
 import { EditOutlined, DeleteOutlined, BellOutlined, WarningFilled } from "@ant-design/icons";
 import type { Budget } from "@/api/types";
+import { AlertOutlined } from "@ant-design/icons";
+import dayjs from 'dayjs';
+
+import './Budgets.css';
 
 type Props = {
   yearMonth: string;                // e.g. "2025-09"
@@ -29,69 +33,90 @@ export default function BudgetItemCard({ yearMonth, budget, onEdit, onDelete }: 
 
   const titleName = budget.label;
 
+  const now = dayjs();
+  const isCurrentMonth = now.format("YYYY-MM") === yearMonth;
+  const daysInMonth = now.daysInMonth();
+  const todayPercent = isCurrentMonth ? (now.date()/daysInMonth) * 100 : 0;
+
   return (
     <List.Item
       key={budget.id}
       style={{ marginTop: 15, marginBottom: 15, padding: 15 }}
-      actions={[
-        <Button key="edit" size="middle" icon={<EditOutlined />} onClick={() => onEdit(yearMonth, budget.id, budget)} />,
-        <Popconfirm
-          key="del"
-          title="Delete this budget?"
-          onConfirm={() => onDelete(budget.id)}
-        >
-          <Button size="middle" icon={<DeleteOutlined />} danger />
-        </Popconfirm>,
-      ]}
     >
       <Row justify="space-between" align="middle" style={{ marginBottom: 3 }}>
         <Col>
           <Space size={8} align="center">
-            <strong style={{ fontSize: 18 }}>{titleName}</strong>
+            <strong style={{ fontSize: 18 }}>{titleName}: {currencyFmt.format(budget.plannedAmount)}</strong>
           </Space>
         </Col>
         <Col>
-          {budget.alerts && (
-            <Tag icon={<BellOutlined />} color="processing">Alerts</Tag>
+          <span style={{fontSize: 18}}>{currencyFmt.format(rem)} Left</span>
+        </Col>
+      </Row>
+
+      {/* Progress bar */}
+      <div style={{ marginBottom: 40, position: "relative", width: "100%" }}>
+        <Progress
+          percent={p}
+          size={{height: 40}}
+          status={budget.spent > budget.plannedAmount ? "exception" : "active"}
+          format={() => (
+            <span style={{ paddingLeft: 8, fontSize: '18px' }}>
+              {currencyFmt.format(budget.spent)}
+            </span>
           )}
-        </Col>
-      </Row>
-
-      <Row style={{ marginBottom: 12 }}>
-        <Col>
-          <strong style={{fontSize: 16}}>Planned: {currencyFmt.format(budget.plannedAmount)}</strong>
-        </Col>
-      </Row>
-
-      <Row gutter={12} align="middle">
-        <Col xs={24} md={14}>
-          <div style={{ fontSize: 16, marginBottom: 4 }}>
-            <b>Spent:</b> {currencyFmt.format(budget.spent)}
+          percentPosition={{align: 'start', type: 'inner'}}
+        />
+      
+      {/* Today line */}
+      {isCurrentMonth && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: `${todayPercent}%`,
+              height: "100%",
+              width: "2px",
+              backgroundColor: "rgba(0, 0, 0, 0.4)",
+            }}
+          ></div>
+          <div
+            style={{
+              position: "absolute",
+              top: "45px",
+              left: `${todayPercent}%`,
+              transform: "translateX(-50%)",
+              fontSize: 12,
+              color: "#aaa",
+              letterSpacing: 1,
+            }}
+          >
+            TODAY
           </div>
-          <div style={{ fontSize: 16 }}>
-            <b>Remaining:</b>{" "}
-            <span style={{ color: rem === 0 ? "#cf1322" : undefined }}>
-        {currencyFmt.format(rem)}
-      </span>
-          </div>
-        </Col>
+        </>
+      )}
+      </div>
 
-        <Col xs={24} md={10} style={{ textAlign: "center" }}>
-          {budget.spent > budget.plannedAmount ?  <Progress type="dashboard" percent={p} format={() => <WarningFilled/>} status="exception"/> :
-          <Progress type="dashboard" percent={p}/>
-          }
-          <div style={{ fontSize: 14, color: "#888", marginTop: 8 }}>Used</div>
-        </Col>
-      </Row>
-
-      <Divider style={{ margin: "12px 0" }} />
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ color: "#888" }}>Alert thresholds:</span>
-        {budget.alerts.length
-          ? budget.alerts.map((n) => (
-            <Tag key={n} color="default">{n}%</Tag>
-          ))
-          : <span style={{ color: "#888" }}>—</span>}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent:"space-between", marginBottom: 10 }}>
+          <Col>
+            <span style={{ color: "#888", padding: 10 }}><AlertOutlined /></span>
+              {budget.alerts.length
+                ? budget.alerts.map((n) => (
+                  <Tag key={n} color="default">{n}%</Tag>
+                ))
+                : <span style={{ color: "#888" }}>—</span>}
+          </Col> 
+          <Space>
+            <Button key="edit" size="middle" icon={<EditOutlined />} onClick={() => onEdit(yearMonth, budget.id, budget)} />
+            <Popconfirm
+              key="del"
+              title="Delete this budget?"
+              onConfirm={() => onDelete(budget.id)}
+            >
+              <Button size="middle" icon={<DeleteOutlined />} danger />
+            </Popconfirm>
+          </Space>
       </div>
     </List.Item>
   );

@@ -243,9 +243,16 @@ function CategoryFields({ form, categories }: { form: any, categories?: { id: st
       rules={[{ required: true, message: "Please selcet a category" }]}
       style={{ width: "100%" }}
     >
-      <Select>
+      <Select 
+        showSearch
+        placeholder="Select category"
+        optionFilterProp="label"
+        filterOption={(input, option) => 
+          (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
+        }
+      >
         {categories?.map((c) => (
-          <Select.Option key={c.id} value={c.id}>
+          <Select.Option key={c.id} value={c.id} label={c.name}>
             {`${c.icon} ${c.name}`}
           </Select.Option>
         ))}
