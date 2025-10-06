@@ -18,6 +18,7 @@ import { useSavingsGoalsQuery } from '@/queries/useSavingsGoalsQuery';
 import { useBudgetsQuery } from "@/queries/useBudgetsQuery";
 import {useQueryClient} from "@tanstack/react-query";
 import {authService} from "@/api/authService";
+import { filterExpensesByYearMonth } from '@/utils/filterTransactions';
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -100,12 +101,7 @@ const DashboardHome = ({ setActiveKey }) => {
   const totalExpenses = transactions?.reduce((sum, txn) => sum + txn.amount, 0);
 
   // monthly expenses
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const monthlyExpenses = transactions?.filter(txn => {
-    const txnDate = new Date(txn.date);
-    return txnDate.getMonth() === currentMonth && txnDate.getFullYear() === currentYear;
-  });
+  const monthlyExpenses = filterExpensesByYearMonth(transactions, currentYearMonth);
   const currentMonthTotalSpent = monthlyExpenses.reduce((sum, txn) => sum + txn.amount, 0);
 
   let monthlyBudgetPlannedAmount = null;

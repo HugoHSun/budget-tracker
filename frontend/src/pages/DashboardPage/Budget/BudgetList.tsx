@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import BudgetItemCard from "./BudgetItemCard";
 import { MonthlyBudgetRes, Budget } from "@/api/types";
 import { useTransactionsQuery } from "@/queries/useTransactionsQuery";
-
+import { filterExpensesByYearMonth } from "@/utils/filterTransactions";
 const { Text } = Typography;
 
 type Props = {
@@ -17,12 +17,7 @@ export default function BudgetList({ monthlyBudget, onEdit, onDelete }: Props) {
   if (!monthlyBudget) return <Text type="secondary"> No budget set for this month</Text>;
   const { yearMonth, totalBudget, categoryBudgetsList } = monthlyBudget;
   const { data: transactions = [] } = useTransactionsQuery();
-  const selectedMonthDate = new Date(`${yearMonth}-01`);
-
-  const monthlyExpenses = transactions?.filter(txn => {
-    const txnDate = new Date(txn.date);
-    return txnDate.getMonth() === selectedMonthDate.getMonth() && txnDate.getFullYear() === selectedMonthDate.getFullYear();
-  });
+  const monthlyExpenses = filterExpensesByYearMonth(transactions, yearMonth);
 
   const data = [];
   if (totalBudget) {

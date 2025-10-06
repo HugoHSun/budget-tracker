@@ -7,6 +7,7 @@ import { useBudgetsQuery } from "@/queries/useBudgetsQuery";
 import BudgetsService from "@/api/BudgetsService";
 import BudgetList from "./BudgetList";
 import BudgetModal from "./BudgetModal";
+import { BudgetSpentComparisonChart } from "./BudgetSpentComparisonChart";
 
 import '../Subpage.css';
 import './Budgets.css';
@@ -123,7 +124,7 @@ export default function BudgetPage() {
         <>
           <Row gutter={12}>
             <Col span={12}>
-              Placeholder Spent vs Remaining chart
+              <BudgetSpentComparisonChart monthlyBudget={monthlyBudget} />
             </Col>
             <Col span={12}>
               <BudgetList
