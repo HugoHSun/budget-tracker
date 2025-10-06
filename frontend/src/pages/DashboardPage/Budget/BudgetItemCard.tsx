@@ -1,13 +1,13 @@
 import React from "react";
 import { Button, Col, Divider, List, Popconfirm, Progress, Row, Space, Tag } from "antd";
 import { EditOutlined, DeleteOutlined, BellOutlined, WarningFilled } from "@ant-design/icons";
-import type { Budget } from "@/types/budget";
+import type { Budget } from "@/api/types";
 
 type Props = {
   yearMonth: string;                // e.g. "2025-09"
-  budget: Budget;
-  onEdit: (yearMonth: string, budget: Budget) => void;
-  onDelete: (yearMonth: string, id: string) => void;
+  budget: any;
+  onEdit: (yearMonth: string, id: number, budget: Budget) => void;
+  onDelete: (id: number) => void;
 };
 
 const currencyFmt = new Intl.NumberFormat("en-AU", {
@@ -23,22 +23,22 @@ function remaining(planned: number, spent: number) {
   return Math.max(0, planned - spent);
 }
 
-export default function BudgetItemCard({ yearMonth, budget: b, onEdit, onDelete }: Props) {
-  const p = percent(b.spentAmount, b.plannedAmount);
-  const rem = remaining(b.plannedAmount, b.spentAmount);
+export default function BudgetItemCard({ yearMonth, budget, onEdit, onDelete }: Props) {
+  const p = percent(budget.spent, budget.plannedAmount);
+  const rem = remaining(budget.plannedAmount, budget.spent);
 
-  const titleName = b.kind === "total" ? "Total Budget" : b.categoryName;
+  const titleName = budget.label;
 
   return (
     <List.Item
-      key={b.id}
+      key={budget.id}
       style={{ marginTop: 15, marginBottom: 15, padding: 15 }}
       actions={[
-        <Button key="edit" size="middle" icon={<EditOutlined />} onClick={() => onEdit(yearMonth, b)} />,
+        <Button key="edit" size="middle" icon={<EditOutlined />} onClick={() => onEdit(yearMonth, budget.id, budget)} />,
         <Popconfirm
           key="del"
           title="Delete this budget?"
-          onConfirm={() => onDelete(yearMonth, b.id)}
+          onConfirm={() => onDelete(budget.id)}
         >
           <Button size="middle" icon={<DeleteOutlined />} danger />
         </Popconfirm>,
@@ -48,11 +48,10 @@ export default function BudgetItemCard({ yearMonth, budget: b, onEdit, onDelete 
         <Col>
           <Space size={8} align="center">
             <strong style={{ fontSize: 18 }}>{titleName}</strong>
-            <KindTag kind={b.kind} />
           </Space>
         </Col>
         <Col>
-          {b.notificationsEnabled && (
+          {budget.alerts && (
             <Tag icon={<BellOutlined />} color="processing">Alerts</Tag>
           )}
         </Col>
@@ -60,14 +59,14 @@ export default function BudgetItemCard({ yearMonth, budget: b, onEdit, onDelete 
 
       <Row style={{ marginBottom: 12 }}>
         <Col>
-          <strong style={{fontSize: 16}}>Planned: {currencyFmt.format(b.plannedAmount)}</strong>
+          <strong style={{fontSize: 16}}>Planned: {currencyFmt.format(budget.plannedAmount)}</strong>
         </Col>
       </Row>
 
       <Row gutter={12} align="middle">
         <Col xs={24} md={14}>
           <div style={{ fontSize: 16, marginBottom: 4 }}>
-            <b>Spent:</b> {currencyFmt.format(b.spentAmount)}
+            <b>Spent:</b> {currencyFmt.format(budget.spent)}
           </div>
           <div style={{ fontSize: 16 }}>
             <b>Remaining:</b>{" "}
@@ -78,7 +77,7 @@ export default function BudgetItemCard({ yearMonth, budget: b, onEdit, onDelete 
         </Col>
 
         <Col xs={24} md={10} style={{ textAlign: "center" }}>
-          {b.spentAmount > b.plannedAmount ?  <Progress type="dashboard" percent={p} format={() => <WarningFilled/>} status="exception"/> :
+          {budget.spent > budget.plannedAmount ?  <Progress type="dashboard" percent={p} format={() => <WarningFilled/>} status="exception"/> :
           <Progress type="dashboard" percent={p}/>
           }
           <div style={{ fontSize: 14, color: "#888", marginTop: 8 }}>Used</div>
@@ -88,20 +87,12 @@ export default function BudgetItemCard({ yearMonth, budget: b, onEdit, onDelete 
       <Divider style={{ margin: "12px 0" }} />
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ color: "#888" }}>Alert thresholds:</span>
-        {b.alerts.length
-          ? b.alerts.map((n) => (
+        {budget.alerts.length
+          ? budget.alerts.map((n) => (
             <Tag key={n} color="default">{n}%</Tag>
           ))
           : <span style={{ color: "#888" }}>—</span>}
       </div>
     </List.Item>
-  );
-}
-
-function KindTag({ kind }: { kind: Budget["kind"] }) {
-  return (
-    <Tag color={kind === "total" ? "blue" : "green"}>
-      {kind === "total" ? "TOTAL" : "CATEGORY"}
-    </Tag>
   );
 }

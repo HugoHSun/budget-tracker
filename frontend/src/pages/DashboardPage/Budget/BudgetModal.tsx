@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Form,
@@ -13,47 +13,87 @@ import {
   Col,
   Typography,
 } from "antd";
-import type { Budget } from "@/types/budget";
+import { BudgetCheckResponse, CreateOrUpdateBudgetReq } from "@/api/types";
 import dayjs, { Dayjs } from "dayjs";
 import { useCategoriesQuery } from "@/queries/useCategoriesQuery";
+import BudgetsService from "@/api/BudgetsService";
 
 type InitialState =
   | undefined
   | {
   // editing existing OR creating new
   yearMonth?: string; // "YYYY-MM" (if omitted, default to current)
-  budget?: Budget; // if present, we edit it
+  id?: number;
+  budget?; // if present, we edit it
 };
 
 type Props = {
   initial?: InitialState;
-  onSave: (yearMonth: string, budget: Budget) => void;
+  onSave: (create: boolean, id:number, budget: CreateOrUpdateBudgetReq) => void;
   onCancel: () => void;
 };
 
-type Kind = Budget["kind"];
 const DEFAULT_ALERTS = [25, 50, 75, 100] as const;
 
 export default function BudgetModal({ initial, onSave, onCancel }: Props) {
   const [form] = Form.useForm();
   const { data: categories = [] } = useCategoriesQuery();
+  const [openProceedUpdateModal, setOpenProceedUpdateModal] = useState(false);
+  const [ pendingRequest, setPendingRequest ] = useState<CreateOrUpdateBudgetReq>(null);
+  const [ existingBudgetInfo, setExistingBudgetInfo ] = useState<BudgetCheckResponse>(null);
+  const [ editBudgetId, setEditBudgetId ] = useState(null);
+  
+  const cleanUp = () => {
+    hideProceedUpdateModal();
+    setPendingRequest(null);
+    setExistingBudgetInfo(null);
+    setEditBudgetId(null);
+  }
 
+  const showProceedUpdateModal = () => {
+    setOpenProceedUpdateModal(true);
+  };
+
+  const hideProceedUpdateModal = () => {
+    setOpenProceedUpdateModal(false);
+  };
+
+  function handleUpdate() {
+    if (pendingRequest) {
+      onSave(false, editBudgetId, pendingRequest);
+      cleanUp();
+    }
+  }
+
+  function handleCancel() {
+    cleanUp();
+    onCancel();
+  }
+
+  function findCategoryWithId(catId) {
+    return categories.find(item => item.id === catId);
+  }
+  
   const isEditing = !!initial?.budget;
+  useEffect(() => {
+    if (isEditing && initial?.id) {
+      setEditBudgetId(initial.id);
+    }
+  }, [isEditing, initial]);
 
   const defaults = useMemo(() => {
     const yearMonth =
-      initial?.budget?.yearMonth ?? initial?.yearMonth ?? dayjs().format("YYYY-MM");
-    const kind: Kind = initial?.budget?.kind ?? "total";
+      initial?.yearMonth ?? initial?.yearMonth ?? dayjs().format("YYYY-MM");
+
+    let isCategoryBudget = initial ? (initial?.budget.categoryId !== null) : false;
 
     return {
       yearMonth: dayjs(yearMonth + "-01"),
-      kind,
       plannedAmount: initial?.budget?.plannedAmount ?? 0,
-      spentAmount: initial?.budget?.spentAmount ?? 0,
-      notificationsEnabled: initial?.budget?.notificationsEnabled ?? true,
       alerts: initial?.budget?.alerts ?? [...DEFAULT_ALERTS],
-      categoryId: initial?.budget?.kind === "category" ? initial.budget.categoryId : "",
-      categoryName: initial?.budget?.kind === "category" ? initial.budget.categoryName : "",
+      categoryId: isCategoryBudget ? initial.budget.categoryId : "",
+      categoryName: isCategoryBudget ? initial.budget.label : "",
+      kind: isCategoryBudget ? "category" : "total"
     };
   }, [initial]);
 
@@ -63,45 +103,79 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
 
   const title = isEditing ? "Edit Budget" : "Create Budget";
 
+  function ProceedModalContent() {
+    if (pendingRequest === null){
+      return;
+    }
+    let catName = "";
+    if (pendingRequest.categoryId === null) {
+      // total budget 
+      catName = "Total";
+    } else {
+      catName = findCategoryWithId(pendingRequest.categoryId).name;
+    }
+
+    return (
+      <>
+        <p>There is a {catName} budget in {pendingRequest.yearMonth} with: </p>
+        <p>Planned amount: {existingBudgetInfo.existingPlannedAmount}</p>
+        <p>Alerts at (%): {existingBudgetInfo.existingAlerts.join(", ")}</p>
+        
+        <p>Would you like to proceed to update the budget to</p>
+        <p>Planned amount: {pendingRequest.plannedAmount}</p>
+        <p>Alerts at (%): {pendingRequest.alerts.join(", ")}</p>
+      </>
+    )
+  }
+
   return (
+    <>
     <Modal
       open
       title={title}
       okText="Save"
       onOk={() => form.submit()}
-      onCancel={onCancel}
+      onCancel={handleCancel}
       destroyOnHidden={true}
     >
       <Form
         form={form}
         layout="vertical"
         initialValues={defaults}
-        onFinish={(values) => {
+        onFinish={async (values) => {
           const yearMonth: string = (values.yearMonth as Dayjs).format("YYYY-MM");
-          const kind: Kind = values.kind;
-
-          const base = {
-            id: isEditing ? initial!.budget!.id : makeId(kind, yearMonth, values.categoryId),
-            yearMonth,
+          const categoryId = values.categoryId ? values.categoryId : null;
+          const budget: CreateOrUpdateBudgetReq = {
+            categoryId: values.categoryId ? values.categoryId : null,
             plannedAmount: Number(values.plannedAmount || 0),
-            spentAmount: Number(values.spentAmount || 0),
+            yearMonth: yearMonth,
             alerts: (values.alerts || []).sort((a: number, b: number) => a - b),
-            notificationsEnabled: !!values.notificationsEnabled,
-          };
+          }
 
-          const budget: Budget =
-            kind === "total"
-              ? { kind: "total", ...base }
-              : {
-                kind: "category",
-                ...base,
-                categoryId: String(values.categoryId || "").trim(),
-                categoryName: String(values.categoryName || "").trim(),
-              };
-
-          onSave(yearMonth, budget);
+          if (isEditing) {
+            onSave(false, editBudgetId, budget);
+            cleanUp();
+          } else {
+            const { data: budgetCheckResponse } = await BudgetsService.check(yearMonth, categoryId);
+            if (budgetCheckResponse.exists) {
+              setExistingBudgetInfo(budgetCheckResponse);
+              setEditBudgetId(budgetCheckResponse.existingBudgetId);
+              setPendingRequest(budget);
+              showProceedUpdateModal();
+            } else {
+              onSave(true, null, budget);
+              cleanUp();
+            }
+          }
         }}
       >
+        <Form.Item
+          name="plannedAmount"
+          label="Planned amount ($)"
+          rules={[{ required: true, type: "number", min: 0 }]}
+        >
+          <InputNumber min={0} step={1} style={{ width: "100%" }} placeholder="e.g. 1000" />
+        </Form.Item>
         <Row gutter={12}>
           <Col span={12}>
             <Form.Item name="yearMonth" label="Month" rules={[{ required: true }]}>
@@ -127,27 +201,6 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
             <CategoryFields form={form} categories={categories}/>
           </Col>
 
-          <Col span={12}>
-            <Form.Item
-              name="plannedAmount"
-              label="Planned amount (AUD)"
-              rules={[{ required: true, type: "number", min: 0 }]}
-            >
-              <InputNumber min={0} step={1} style={{ width: "100%" }} placeholder="e.g. 1000" />
-            </Form.Item>
-          </Col>
-
-          <Col span={12}>
-            <Form.Item
-              name="spentAmount"
-              label="Current spent (optional)"
-              tooltip="For demos; later computed from transactions"
-              rules={[{ type: "number", min: 0 }]}
-            >
-              <InputNumber min={0} step={1} style={{ width: "100%" }} placeholder="e.g. 200" />
-            </Form.Item>
-          </Col>
-
           {/* Alert thresholds */}
           <Col span={24}>
             <Form.Item label="Alert thresholds">
@@ -161,31 +214,32 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
               <InputNumber hidden />
             </Form.Item>
           </Col>
-
-          <Col span={24}>
-            <Form.Item
-              name="notificationsEnabled"
-              label="Enable notifications"
-              valuePropName="checked"
-            >
-              <Switch />
-            </Form.Item>
-          </Col>
         </Row>
       </Form>
     </Modal>
+    <Modal
+        title="⚠️ Warning"
+        open={openProceedUpdateModal}
+        onOk={handleUpdate}
+        onCancel={cleanUp}
+        okText="Proceed"
+        cancelText="Discard Change"
+      >
+        <ProceedModalContent />
+    </Modal>
+    </>
   );
 }
 
 /** Renders & binds categoryId/name only when kind === 'category' */
 function CategoryFields({ form, categories }: { form: any, categories?: { id: string; name: string; icon: string }[] }) {
-  const kind: Kind = Form.useWatch("kind", form);
+  const kind = Form.useWatch("kind", form);
   if (kind !== "category") return null;
 
   return (
     <Form.Item
       name="categoryId"
-      label="Category ID"
+      label="Category"
       rules={[{ required: true, message: "Please selcet a category" }]}
       style={{ width: "100%" }}
     >
@@ -307,8 +361,4 @@ function InlineCustomPercent({ onAdd }: { onAdd: (n: number) => void }) {
       </Form.Item>
     </div>
   );
-}
-
-function makeId(kind: Kind, yearMonth: string, categoryId?: string) {
-  return kind === "total" ? `total-${yearMonth}` : `${(categoryId || "cat").toLowerCase()}-${yearMonth}`;
 }

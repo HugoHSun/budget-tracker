@@ -3,10 +3,10 @@ package au.edu.sydney.uni.trackerbackend.controller;
 import au.edu.sydney.uni.trackerbackend.dto.ErrorRes;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -62,26 +62,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorRes("MALFORMED_JSON", "Request body is invalid or unreadable"));
     }
 
-    // Database trigger failure and unique constraints
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorRes> handleDataIntegrity(DataIntegrityViolationException ex) {
+    @ExceptionHandler(JpaSystemException.class)
+    public ResponseEntity<ErrorRes> handleJpaSystemException(JpaSystemException ex) {
+        Throwable root = ex.getRootCause();
+        String message = root != null ? root.getMessage() : ex.getMessage();
 
-        // 1. Get the specific database error message
-        String rootMessage = ex.getRootCause() != null ? ex.getRootCause().getMessage() : ex.getMessage();
+        System.out.printf("JPA SYSTEM EXCEPTION - ROOT MESSAGE: %s%n", message);
 
-        // 2. Check for the known trigger error message
-        if (rootMessage != null && rootMessage.contains("Category budget sum")) {
-            // Return 400 Bad Request for a clean business error
+        // Check if it’s your trigger message
+        if ((message != null && message.contains("Category budget sum")) || (message != null && message.contains("New total budget amount"))) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorRes("BAD REQUEST", "Business rule violation: " + rootMessage));
-        } else if (rootMessage != null && rootMessage.contains("less than the sum of existing category budgets")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorRes("BAD REQUEST", "Business rule violation: " + rootMessage));
+                .body(new ErrorRes("BUSINESS_RULE_VIOLATION", message));
         }
 
-        // 3. For any other integrity violation, return 500 or a generic 400
+        // Fallback: internal server error
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(new ErrorRes("INTERNAL_SERVER_ERROR", "Database integrity error: " + rootMessage));
+            .body(new ErrorRes("INTERNAL_SERVER_ERROR", "Database operation failed: " + message));
     }
 
     // 500: last-resort fallback

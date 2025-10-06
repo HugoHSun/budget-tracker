@@ -1,8 +1,7 @@
 import { List, Progress, Typography } from "antd";
+import "./BudgetsList.css";
 
 const { Text } = Typography;
-
-import "./BudgetsList.css";
 
 function budgetItem(category, currentSpent, budget) {
   return (
@@ -19,26 +18,38 @@ function budgetItem(category, currentSpent, budget) {
   )
 }
 
-export const BudgetsList = ( {monthlyExpenses, budgets} ) => {
+export const BudgetsList = ( {monthlyExpenses, monthlyBudget} ) => {
+  if (!monthlyBudget) return <Text type="secondary">No budget set for this month</Text>;
+  const { totalBudget, categoryBudgetsList } = monthlyBudget;
+  const data = [];
+  if (totalBudget) {
+    const totalSpent = monthlyExpenses.reduce((sum, txn) => sum + txn.amount, 0);
+    data.push({ label: "Total Budget", planned: totalBudget.plannedAmount, spent: totalSpent });
+  }
+
+  if (categoryBudgetsList && categoryBudgetsList.length > 0) {
+    categoryBudgetsList.forEach((cb) => {
+      const categoryExpense = monthlyExpenses
+        .filter((txn) => txn.category.id === cb.category.id)
+        .reduce((sum, txn) => sum + txn.amount, 0);
+  
+      data.push({
+        label: cb.category.name,
+        spent: categoryExpense,
+        planned: cb.plannedAmount,
+      });
+    });
+  }
+
   return (
-    <>
-      <List
-        dataSource={budgets}
-        pagination={{
-          pageSize: 5,
-        }}
-        renderItem={(item) => {
-          if (item.category === null){
-            let currentMonthTotalSpent = monthlyExpenses.reduce((sum, txn) => sum + txn.amount, 0);
-            return budgetItem("Total Budget", currentMonthTotalSpent, item.budget);
-          }
-          let categoryExpense = monthlyExpenses
-          .filter(txn => txn.category_id === item.category_id)
-          .reduce((sum, txn) => sum + txn.amount, 0);
-          return (
-            budgetItem(item.category, categoryExpense, item.budget)
-        )}}
-      />
-    </>
+    <List
+      dataSource={data}
+      pagination={{
+        pageSize: 5,
+      }}
+      renderItem={(item) => 
+        budgetItem(item.label, item.spent, item.planned)
+      }
+    />
   )
 }

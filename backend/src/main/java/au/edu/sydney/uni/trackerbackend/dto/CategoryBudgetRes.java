@@ -8,5 +8,5 @@ public record CategoryBudgetRes (
     Long id,
     CategoryRes category,
     BigDecimal plannedAmount,
-    List<BudgetAlertRes> alerts
+    List<Integer> alerts
 ) {}

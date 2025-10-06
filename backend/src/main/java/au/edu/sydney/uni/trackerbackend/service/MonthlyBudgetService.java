@@ -1,6 +1,5 @@
 package au.edu.sydney.uni.trackerbackend.service;
 
-import au.edu.sydney.uni.trackerbackend.dto.BudgetAlertRes;
 import au.edu.sydney.uni.trackerbackend.dto.BudgetRecordRes;
 import au.edu.sydney.uni.trackerbackend.dto.CategoryBudgetRes;
 import au.edu.sydney.uni.trackerbackend.dto.CategoryRes;
@@ -40,13 +39,13 @@ public class MonthlyBudgetService {
     private final CategoryService categoryService;
     private final NotificationService notificationService;
 
-    public List<BudgetAlertRes> toBudgetAlertRes(MonthlyBudget budget) {
-        List<BudgetAlertRes> alerts = new ArrayList<BudgetAlertRes>();
+    public List<Integer> getBudgetAlertThresholds(MonthlyBudget budget) {
+        List<Integer> alerts = new ArrayList<Integer>();
         for (BudgetAlert budgetAlert:budget.getAlerts()) {
             if (budgetAlert.isDismissed()) {
                 continue;
             }
-            alerts.add(new BudgetAlertRes(budgetAlert.getId(), budgetAlert.getThresholdPercent()));
+            alerts.add(budgetAlert.getThresholdPercent());
         }
 
         return alerts;
@@ -62,7 +61,7 @@ public class MonthlyBudgetService {
             totalBudgetRes = new TotalBudgetRes(
                 totalBudget.getId(),
                 totalBudget.getPlannedAmount(),
-                toBudgetAlertRes(totalBudget)
+                getBudgetAlertThresholds(totalBudget)
             );
         }
 
@@ -71,7 +70,7 @@ public class MonthlyBudgetService {
                 budget.getId(),
                 categoryRes(budget.getCategory()),
                 budget.getPlannedAmount(),
-                toBudgetAlertRes(budget)
+                getBudgetAlertThresholds(budget)
             );
             categoryBudgetResList.add(res);
         }
@@ -166,7 +165,9 @@ public class MonthlyBudgetService {
         MonthlyBudget monthlyBudget = new MonthlyBudget();
         monthlyBudget.setUser(userRepo.getReferenceById(userId));
         monthlyBudget.setYearMonth(yearMonth);
-        monthlyBudget.setCategory(categoryRepo.getReferenceById(categoryId));
+        if (categoryId != null) {
+            monthlyBudget.setCategory(categoryRepo.getReferenceById(categoryId));
+        }
         monthlyBudget.setPlannedAmount(plannedAmount);
 
         // sync alerts before saving
@@ -200,7 +201,11 @@ public class MonthlyBudgetService {
         MonthlyBudget monthlyBudget = budgetRepo.findByUserIdAndId(userId, id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Monthly budget not found"));
         monthlyBudget.setYearMonth(yearMonth);
-        monthlyBudget.setCategory(categoryRepo.getReferenceById(categoryId));
+        if (categoryId == null && monthlyBudget.getCategory() != null) {
+            monthlyBudget.setCategory(null);
+        } else if (categoryId != null){
+            monthlyBudget.setCategory(categoryRepo.getReferenceById(categoryId));
+        }
         monthlyBudget.setPlannedAmount(plannedAmount);
 
         // sync alerts list

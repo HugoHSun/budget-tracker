@@ -2,8 +2,8 @@ package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.MonthlyBudgetRes;
 import au.edu.sydney.uni.trackerbackend.dto.BudgetRecordRes;
-import au.edu.sydney.uni.trackerbackend.dto.BudgetAlertRes;
 import au.edu.sydney.uni.trackerbackend.model.MonthlyBudget;
+import au.edu.sydney.uni.trackerbackend.model.BudgetAlert;
 import au.edu.sydney.uni.trackerbackend.service.MonthlyBudgetService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/budgets")
@@ -30,7 +31,7 @@ public class MonthlyBudgetController {
         @PositiveOrZero
         BigDecimal plannedAmount,
 
-        @NotEmpty // @FutureOrPresent if restrict user from creating budget for the past
+        // @FutureOrPresent if restrict user from creating budget for the past
         YearMonth yearMonth,
 
         List<@Min(1) @Max(100) Integer> alerts
@@ -39,8 +40,8 @@ public class MonthlyBudgetController {
     public record BudgetCheckResponse(
         boolean exists,
         Long existingBudgetId,
-        BigDecimal existingAmount,
-        List<BudgetAlertRes> alerts
+        BigDecimal existingPlannedAmount,
+        List<Integer> existingAlerts
     ) {}
 
     @GetMapping
@@ -60,9 +61,9 @@ public class MonthlyBudgetController {
      */
     @GetMapping("/check")
     public ResponseEntity<BudgetCheckResponse> checkBudgetExistence(
-        @RequestParam Long userId,
+        @AuthenticationPrincipal(expression = "id") long userId,
         @RequestParam String yearMonth,
-        @RequestParam Long categoryId
+        @RequestParam(required = false) Long categoryId
     ) {
         MonthlyBudget budget = budgetService.checkExistingBudget(userId, yearMonth, categoryId);
 
@@ -72,7 +73,7 @@ public class MonthlyBudgetController {
                 true,
                 budget.getId(),
                 budget.getPlannedAmount(),
-                budgetService.toBudgetAlertRes(budget)
+                budgetService.getBudgetAlertThresholds(budget)
             );
             return ResponseEntity.ok(response);
         } else {
@@ -92,7 +93,11 @@ public class MonthlyBudgetController {
         @AuthenticationPrincipal(expression = "id") long userId,
         @Valid @RequestBody CreateOrUpdateBudgetReq request
     ) {
-        BudgetRecordRes newBudget = budgetService.createMonthlyBudget(userId, request.categoryId(), request.plannedAmount(), request.yearMonth(), request.alerts());
+        Long categoryIdValue = null;
+        if (request.categoryId() != null) {
+            categoryIdValue = request.categoryId();
+        }
+        BudgetRecordRes newBudget = budgetService.createMonthlyBudget(userId, categoryIdValue, request.plannedAmount(), request.yearMonth(), request.alerts());
         var location = "/api/budgets/" + newBudget.id();
         return ResponseEntity
             .status(HttpStatus.CREATED)
@@ -106,7 +111,11 @@ public class MonthlyBudgetController {
         @PathVariable Long id,
         @Valid @RequestBody CreateOrUpdateBudgetReq request
     ) {
-        BudgetRecordRes updatedBudget = budgetService.updateMonthlyBudget(userId, id, request.yearMonth(), request.categoryId(), request.plannedAmount(), request.alerts());
+        Long categoryIdValue = null;
+        if (request.categoryId() != null) {
+            categoryIdValue = request.categoryId();
+        }
+        BudgetRecordRes updatedBudget = budgetService.updateMonthlyBudget(userId, id, request.yearMonth(), categoryIdValue, request.plannedAmount(), request.alerts());
         var location = "/api/budgets/" + updatedBudget.id();
         return ResponseEntity
             .status(HttpStatus.OK)
@@ -116,7 +125,7 @@ public class MonthlyBudgetController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
-        @AuthenticationPrincipal(expression="id") Long userId,
+        @AuthenticationPrincipal(expression="id") long userId,
         @PathVariable Long id
     ) {
         budgetService.deleteBudget(userId, id);

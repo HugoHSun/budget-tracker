@@ -7,5 +7,5 @@ import java.util.List;
 public record TotalBudgetRes (
     Long id,
     BigDecimal plannedAmount,
-    List<BudgetAlertRes> alerts
+    List<Integer> alerts
 ) {}

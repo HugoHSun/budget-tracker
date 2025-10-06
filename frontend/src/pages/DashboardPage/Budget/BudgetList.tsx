@@ -1,54 +1,88 @@
 import React from "react";
-import { Card, Col, List, Row } from "antd";
+import { Card, Col, List, Row, Typography } from "antd";
 import dayjs from "dayjs";
-import type { MonthlyBudgetSummary, Budget } from "@/types/budget";
 import BudgetItemCard from "./BudgetItemCard";
+import { MonthlyBudgetRes, Budget } from "@/api/types";
+import { useTransactionsQuery } from "@/queries/useTransactionsQuery";
+
+const { Text } = Typography;
 
 type Props = {
-  summaries: MonthlyBudgetSummary[];
-  onEdit: (yearMonth: string, budget: Budget) => void;
-  onDelete: (yearMonth: string, id: string) => void;
+  monthlyBudget: MonthlyBudgetRes;
+  onEdit: (yearMonth: string, id: number, budget: Budget ) => void;
+  onDelete: (id: number) => void;
 };
 
-export default function BudgetList({ summaries, onEdit, onDelete }: Props) {
-  return (
-    <Row gutter={[16, 16]}>
-      {summaries.filter(s => s.budgets.length !== 0).map((s) => (
-        <Col key={s.yearMonth} xs={24} lg={12} xl={8}>
-          <Card
-            title={
-              <span style={{fontSize: 20, fontWeight: 600}}>
-                {dayjs(s.yearMonth + "-01").format("MMMM YYYY")}
-              </span>
-            }
-            bodyStyle={{paddingTop: 12}}
-          >
-            <List
-              itemLayout="vertical"
-              dataSource={sortBudgets(s.budgets)}
-              renderItem={(b) => (
-                <BudgetItemCard
-                  yearMonth={s.yearMonth}
-                  budget={b}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              )}
-            />
-          </Card>
-        </Col>
-      ))}
-    </Row>
-  );
-}
+export default function BudgetList({ monthlyBudget, onEdit, onDelete }: Props) {
+  if (!monthlyBudget) return <Text type="secondary"> No budget set for this month</Text>;
+  const { yearMonth, totalBudget, categoryBudgetsList } = monthlyBudget;
+  const { data: transactions = [] } = useTransactionsQuery();
+  const selectedMonthDate = new Date(`${yearMonth}-01`);
 
-function sortBudgets(budgets: Budget[]) {
-  // total first, then categories A→Z
-  return [...budgets].sort((a, b) => {
-    if (a.kind !== b.kind) return a.kind === "total" ? -1 : 1;
-    if (a.kind === "category" && b.kind === "category") {
-      return a.categoryName.localeCompare(b.categoryName);
-    }
-    return 0;
+  const monthlyExpenses = transactions?.filter(txn => {
+    const txnDate = new Date(txn.date);
+    return txnDate.getMonth() === selectedMonthDate.getMonth() && txnDate.getFullYear() === selectedMonthDate.getFullYear();
   });
+
+  const data = [];
+  if (totalBudget) {
+    const totalSpent = monthlyExpenses.reduce((sum, txn) => sum + txn.amount, 0);
+    totalBudget.alerts.sort((a,b) => a-b);
+    data.push({ 
+      label: "Total", 
+      plannedAmount: totalBudget.plannedAmount, 
+      spent: totalSpent, 
+      id: totalBudget.id, 
+      alerts: totalBudget.alerts, 
+      yearMonth: yearMonth, 
+      categoryId: null 
+    });
+  }
+
+  if (categoryBudgetsList && categoryBudgetsList.length > 0) {
+    categoryBudgetsList.forEach((cb) => {
+      const categoryExpense = monthlyExpenses
+        .filter((txn) => txn.category.id === cb.category.id)
+        .reduce((sum, txn) => sum + txn.amount, 0);
+      cb.alerts.sort((a,b) => a-b);
+      data.push({
+        label: cb.category.name,
+        spent: categoryExpense,
+        plannedAmount: cb.plannedAmount,
+        id: cb.id,
+        alerts: cb.alerts,
+        yearMonth: yearMonth,
+        categoryId: cb.category.id
+      });
+    });
+  }
+  data.sort((a,b) => {
+    if (a.categoryId === null && b.categoryId !== null) {
+      return -1;
+    }
+    if (a.categoryId !== null && b.ctaegoryId === null) {
+      return 1;
+    }
+    if (a.categoryId !== null && b.categoryId !== null ){
+      return a.label.localeCompare(b.label);
+    }
+
+    return 0;
+  })
+
+  return (
+
+    <List
+      itemLayout="vertical"
+      dataSource={data}
+      renderItem={(b) => (
+        <BudgetItemCard
+          yearMonth={yearMonth}
+          budget={b}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
+      )}
+    />
+  );
 }
