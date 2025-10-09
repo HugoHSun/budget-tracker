@@ -20,7 +20,16 @@ const currencyFmt = new Intl.NumberFormat("en-AU", {
 });
 
 function percent(spent: number, planned: number) {
-  return planned <= 0 ? 0 : Math.min(100, Math.round((spent / planned) * 100));
+  if (planned < 0) return 0;
+  if (planned == 0) {
+    if (spent > planned) {
+      return 100; 
+    } else {
+      // spent == 0
+      return 0;
+    }
+  }
+  return Math.min(100, Math.round((spent / planned) * 100));
 }
 
 function remaining(planned: number, spent: number) {
@@ -54,49 +63,54 @@ export default function BudgetItemCard({ yearMonth, budget, onEdit, onDelete }: 
         </Col>
       </Row>
 
-      {/* Progress bar */}
-      <div style={{ marginBottom: 40, position: "relative", width: "100%" }}>
-        <Progress
-          percent={p}
-          size={{height: 40}}
-          status={budget.spent > budget.plannedAmount ? "exception" : "active"}
-          format={() => (
-            <span style={{ paddingLeft: 8, fontSize: '18px' }}>
-              {currencyFmt.format(budget.spent)}
-            </span>
-          )}
-          percentPosition={{align: 'start', type: 'inner'}}
-        />
+      <Row gutter={24} align="middle" style={{ marginBottom: 25 }}>
+        <Col span={3}>
+          <span style={{fontSize: '18px', textAlign: 'left'}}> 
+            {currencyFmt.format(budget.spent)}
+          </span>
+        </Col>
+        <Col span={21}>
+          {/* Progress bar */}
+          <div style={{ position: "relative", width: "100%" }}>
+            <Progress
+              showInfo={false}
+              percent={p}
+              size={{height: 40}}
+              status={budget.spent > budget.plannedAmount ? "exception" : "active"}
+            />
       
-      {/* Today line */}
-      {isCurrentMonth && (
-        <>
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: `${todayPercent}%`,
-              height: "100%",
-              width: "2px",
-              backgroundColor: "rgba(0, 0, 0, 0.4)",
-            }}
-          ></div>
-          <div
-            style={{
-              position: "absolute",
-              top: "45px",
-              left: `${todayPercent}%`,
-              transform: "translateX(-50%)",
-              fontSize: 12,
-              color: "#aaa",
-              letterSpacing: 1,
-            }}
-          >
-            TODAY
+            {/* Today line */}
+            {isCurrentMonth && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: `${todayPercent}%`,
+                    height: "90%",
+                    width: "2px",
+                    backgroundColor: "rgba(0, 0, 0, 0.4)",
+                    zIndex: 5,
+                  }}
+                ></div>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "45px",
+                    left: `${todayPercent}%`,
+                    transform: "translateX(-50%)",
+                    fontSize: 12,
+                    color: "#aaa",
+                    letterSpacing: 1,
+                  }}
+                >
+                  TODAY
+                </div>
+              </>
+            )}
           </div>
-        </>
-      )}
-      </div>
+        </Col>
+      </Row>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent:"space-between", marginBottom: 10 }}>
           <Col>
