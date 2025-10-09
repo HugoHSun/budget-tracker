@@ -2,6 +2,7 @@ package au.edu.sydney.uni.trackerbackend.websocket;
 
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import java.util.Map;
 import java.security.Principal;
 
@@ -13,6 +14,7 @@ import au.edu.sydney.uni.trackerbackend.security.JwtService;
 
 import java.net.URI;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtHandshakeHandler extends DefaultHandshakeHandler {
@@ -22,8 +24,6 @@ public class JwtHandshakeHandler extends DefaultHandshakeHandler {
     @Override
     protected Principal determineUser(ServerHttpRequest request, WebSocketHandler wsHandler,
                                       Map<String, Object> attributes) {
-        System.out.println("Handshake URI = " + request.getURI());
-        System.out.println("Headers = " + request.getHeaders());
 
         URI uri = request.getURI();
         String query = uri.getQuery();
@@ -42,7 +42,7 @@ public class JwtHandshakeHandler extends DefaultHandshakeHandler {
             return null;
         }
         long userId = jwtService.extractUserId(token);
-        System.out.println("WS Handshake: assigning Principal userId=" + userId);
+        log.info("WS Handshake: assigning Principal userId={}", userId);
         return () -> String.valueOf(userId);
     }
 }
