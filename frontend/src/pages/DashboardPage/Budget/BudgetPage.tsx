@@ -59,7 +59,6 @@ export default function BudgetPage() {
 
   async function handleOnSave(create: boolean, id: number, budgetReq: CreateOrUpdateBudgetReq) {
     try {
-      console.log("REQUEST PAYLOAD", budgetReq);
       if (create) {
         await BudgetsService.create(budgetReq);
         message.success("Budget created successfully!");

@@ -12,7 +12,6 @@ export const BudgetSpentComparisonChart = ({monthlyBudget}: Props) => {
   const {yearMonth, totalBudget, categoryBudgetsList} = monthlyBudget;
   const { data: transactions = [] } = useTransactionsQuery();
   const monthlyExpenses = filterExpensesByYearMonth(transactions, yearMonth);
-  console.log(monthlyExpenses);
 
   const data = useMemo(() => {
     const spentMap: Record<number, number> = {};

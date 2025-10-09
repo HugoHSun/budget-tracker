@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
         Throwable root = ex.getRootCause();
         String message = root != null ? root.getMessage() : ex.getMessage();
 
-        System.out.printf("JPA SYSTEM EXCEPTION - ROOT MESSAGE: %s%n", message);
+        log.error("JPA SYSTEM EXCEPTION - ROOT MESSAGE: {}", message);
 
         // Check if it’s your trigger message
         if ((message != null && message.contains("Category budget sum")) || (message != null && message.contains("New total budget amount"))) {

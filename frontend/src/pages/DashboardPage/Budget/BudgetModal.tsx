@@ -43,11 +43,10 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
   const [ existingBudgetInfo, setExistingBudgetInfo ] = useState<BudgetCheckResponse>(null);
   const [ editBudgetId, setEditBudgetId ] = useState(null);
   
-  const cleanUp = () => {
+  const cleanUpProceedUpdateModal = () => {
     hideProceedUpdateModal();
     setPendingRequest(null);
     setExistingBudgetInfo(null);
-    setEditBudgetId(null);
   }
 
   const showProceedUpdateModal = () => {
@@ -61,12 +60,13 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
   function handleUpdate() {
     if (pendingRequest) {
       onSave(false, editBudgetId, pendingRequest);
-      cleanUp();
+      cleanUpProceedUpdateModal();
     }
   }
 
   function handleCancel() {
-    cleanUp();
+    cleanUpProceedUpdateModal();
+    setEditBudgetId(null);
     onCancel();
   }
 
@@ -154,7 +154,7 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
 
           if (isEditing) {
             onSave(false, editBudgetId, budget);
-            cleanUp();
+            cleanUpProceedUpdateModal();
           } else {
             const { data: budgetCheckResponse } = await BudgetsService.check(yearMonth, categoryId);
             if (budgetCheckResponse.exists) {
@@ -164,7 +164,7 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
               showProceedUpdateModal();
             } else {
               onSave(true, null, budget);
-              cleanUp();
+              cleanUpProceedUpdateModal();
             }
           }
         }}
@@ -221,7 +221,7 @@ export default function BudgetModal({ initial, onSave, onCancel }: Props) {
         title="⚠️ Warning"
         open={openProceedUpdateModal}
         onOk={handleUpdate}
-        onCancel={cleanUp}
+        onCancel={hideProceedUpdateModal}
         okText="Proceed"
         cancelText="Discard Change"
       >
