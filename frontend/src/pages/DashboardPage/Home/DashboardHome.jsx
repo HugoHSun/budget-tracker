@@ -220,10 +220,13 @@ const DashboardHome = ({ setActiveKey }) => {
               title="Spending by Category"
               bordered
               className='dashboard-card'
+              extra={<Text>Current {timeFilter}</Text>}
             >
-              {/* Placeholder for chart */}
+              {/* Spending Analysis chart for selected time period */}
               <div style={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center", color: "#999" }}>
-                <SpendingByCategoryPieChart transactions={filteredTransactions} categories={categories}/>
+                {filteredTransactions.length === 0 ? `No recorded transactions this ${timeFilter}` : 
+                  <SpendingByCategoryPieChart transactions={filteredTransactions} categories={categories}/>
+                }
               </div>
             </Card>
           </Col>
@@ -232,7 +235,7 @@ const DashboardHome = ({ setActiveKey }) => {
           <Col xs={24} lg={8}>
             {/* Monthly Budget */}
             <Card
-              title="Budget Progress"
+              title="Monthly Budget Progress"
               bordered
               className='dashboard-card'
               style={{ marginBottom: 24 }}
