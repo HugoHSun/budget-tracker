@@ -1,0 +1,30 @@
+/* Row heading area */
+.budgets-header {
+  margin-bottom: 50px;
+}
+
+/* Add Budget button */
+.add-budget-btn {
+  color: blue;
+  background: white;
+}
+
+/* Filter button group */
+.filter-row {
+  display: flex;
+  align-items: center;
+}
+
+.filter-row .ant-btn {
+  line-height: 1;
+  height: 32px;
+}
+
+.filter-date-picker {
+  border: 1px solid #d9d9d9;
+  text-align: center;
+}
+
+.filter-date-picker input {
+  text-align: center;
+}

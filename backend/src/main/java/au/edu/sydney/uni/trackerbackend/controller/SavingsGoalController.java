@@ -1,7 +1,6 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.SavingsGoalRes;
-import au.edu.sydney.uni.trackerbackend.model.SavingsGoal;
 import au.edu.sydney.uni.trackerbackend.service.SavingsGoalService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;

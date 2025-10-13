@@ -15,26 +15,14 @@ import {useAuth} from "@/auth/AuthProvider";
 import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
 import {useTransactionsQuery} from "@/queries/useTransactionsQuery";
 import { useSavingsGoalsQuery } from '@/queries/useSavingsGoalsQuery';
+import { useBudgetsQuery } from "@/queries/useBudgetsQuery";
 import {useQueryClient} from "@tanstack/react-query";
 import {authService} from "@/api/authService";
+import { filterExpensesByYearMonth } from '@/utils/filterTransactions';
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
 const { Option } = Select;
-
-// mock data - total monthly budget
-let budgets = [
-  { budget_id: 0, category_id: null, category: null, budget: 4000 },
-  { budget_id: 1, category_id: 1, category: 'Food', budget: 100 },
-  { budget_id: 2, category_id: 2, category: 'Utilities', budget: 600 },
-  { budget_id: 3, category_id: 3, category: 'Entertainment', budget: 400 },
-  { budget_id: 4, category_id: 4, category: 'Transport', budget: 300 },
-  { budget_id: 5, category_id: 5, category: 'Healthcare', budget: 200 },
-  { budget_id: 6, category_id: 6, category: 'Miscellaneous', budget: 500 },
-  { budget_id: 7, category_id: 7, category: 'Shopping', budget: 700 },
-  { budget_id: 8, category_id: 8, category: 'Groceries', budget: 800 },
-  { budget_id: 9, category_id: 9, category: 'Other', budget: 300 },
-]
 
 const DashboardHome = ({ setActiveKey }) => {
   let { user } = useAuth();
@@ -44,6 +32,14 @@ const DashboardHome = ({ setActiveKey }) => {
   const { data: categories } = useCategoriesQuery();
   const { data: transactions = [], isLoading, error } = useTransactionsQuery();
   const { data: savingGoals = [] } = useSavingsGoalsQuery();
+  const { data: allMonthlyBudgets = [] } = useBudgetsQuery();
+  const currentYearMonth = dayjs().format("YYYY-MM");
+
+  let monthlyBudget = null;
+  if (allMonthlyBudgets.length) {
+    monthlyBudget = allMonthlyBudgets.find(b => b.yearMonth == currentYearMonth);
+  }
+  
   useEffect(() => {
     // connect websocket
     const stompClient = new Client({
@@ -65,6 +61,13 @@ const DashboardHome = ({ setActiveKey }) => {
           if (message.body) { // if there's an update
             console.log("Savings Goals table has an update");
             queryClient.invalidateQueries("goals");
+          }
+        });
+
+        stompClient.subscribe("/user/queue/budgets", (message) => {
+          if (message.body) { // if there's an update
+            console.log("Monthly Budgets table has an update");
+            queryClient.invalidateQueries("budgets");
           }
         });
       },
@@ -98,22 +101,20 @@ const DashboardHome = ({ setActiveKey }) => {
   const totalExpenses = transactions?.reduce((sum, txn) => sum + txn.amount, 0);
 
   // monthly expenses
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const monthlyExpenses = transactions?.filter(txn => {
-    const txnDate = new Date(txn.date);
-    return txnDate.getMonth() === currentMonth && txnDate.getFullYear() === currentYear;
-  });
+  const monthlyExpenses = filterExpensesByYearMonth(transactions, currentYearMonth);
   const currentMonthTotalSpent = monthlyExpenses.reduce((sum, txn) => sum + txn.amount, 0);
 
-  const totalBudget = budgets.find((budget) => budget.category === null);
-  const monthlyBudget = (totalBudget !== undefined ? totalBudget.budget : null);
-
+  let monthlyBudgetPlannedAmount = null;
+  if (monthlyBudget) {
+    const totalBudget = monthlyBudget.totalBudget ? monthlyBudget.totalBudget : null;
+    monthlyBudgetPlannedAmount = (totalBudget !== null ? totalBudget.plannedAmount : null);
+  }
+  
   // placeholder summary cards data
   const summaryCards = [
     { title: "Total Expenses", value: totalExpenses, icon: "💸", bg: "#d9f5c1"},
     { title: "Monthly Expenses", value: currentMonthTotalSpent, icon: "📊", bg: "#f5c1de"},
-    { title: "Budget Remaining", value: (monthlyBudget > 0 ? monthlyBudget - currentMonthTotalSpent : null), icon: "💰", bg: "#c1e5f5"},
+    { title: "Budget Remaining", value: (monthlyBudgetPlannedAmount > 0 ? monthlyBudgetPlannedAmount - currentMonthTotalSpent : null), icon: "💰", bg: "#c1e5f5"},
   ]
 
   // quick actions handler
@@ -219,10 +220,13 @@ const DashboardHome = ({ setActiveKey }) => {
               title="Spending by Category"
               bordered
               className='dashboard-card'
+              extra={<Text>Current {timeFilter}</Text>}
             >
-              {/* Placeholder for chart */}
+              {/* Spending Analysis chart for selected time period */}
               <div style={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center", color: "#999" }}>
-                <SpendingByCategoryPieChart transactions={filteredTransactions} categories={categories}/>
+                {filteredTransactions.length === 0 ? `No recorded transactions this ${timeFilter}` : 
+                  <SpendingByCategoryPieChart transactions={filteredTransactions} categories={categories}/>
+                }
               </div>
             </Card>
           </Col>
@@ -231,12 +235,12 @@ const DashboardHome = ({ setActiveKey }) => {
           <Col xs={24} lg={8}>
             {/* Monthly Budget */}
             <Card
-              title="Budget Progress"
+              title="Monthly Budget Progress"
               bordered
               className='dashboard-card'
               style={{ marginBottom: 24 }}
             >
-              <BudgetsList monthlyExpenses={monthlyExpenses} budgets={budgets} />
+              <BudgetsList monthlyExpenses={monthlyExpenses} monthlyBudget={monthlyBudget} />
             </Card>
 
             {/* Savings Goals */}
