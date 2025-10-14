@@ -1,6 +1,7 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.SavingsGoalRes;
+import au.edu.sydney.uni.trackerbackend.service.GoalAlertService;
 import au.edu.sydney.uni.trackerbackend.service.SavingsGoalService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -21,6 +22,7 @@ import java.util.List;
 public class SavingsGoalController {
 
     private final SavingsGoalService goalService;
+    private final GoalAlertService alertService;
 
     public record CreateOrUpdateGoalReq(
         @NotBlank
@@ -41,10 +43,25 @@ public class SavingsGoalController {
         BigDecimal amount
     ) {}
 
+    public record GoalAlertMsg(Long id, String message) {}
+
+    public record GoalAlertListRes(
+        long count,
+        List<GoalAlertMsg> items
+    ) {}
+
+
     @GetMapping
     public ResponseEntity<List<SavingsGoalRes>> getAllSavingsGoals(@AuthenticationPrincipal(expression = "id") long userId){
         List<SavingsGoalRes> savingsGoals = goalService.getAllGoals(userId);
         return ResponseEntity.ok(savingsGoals);
+    }
+
+    // List + count in one response
+    @GetMapping("/alerts")
+    public ResponseEntity<GoalAlertListRes> getVisibleAlertsWithCount(
+        @AuthenticationPrincipal(expression = "id") long userId) {
+        return ResponseEntity.ok(alertService.getVisibleAlertsWithCount(userId));
     }
 
     @PostMapping

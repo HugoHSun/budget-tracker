@@ -39,7 +39,7 @@ const DashboardHome = ({ setActiveKey }) => {
   if (allMonthlyBudgets.length) {
     monthlyBudget = allMonthlyBudgets.find(b => b.yearMonth == currentYearMonth);
   }
-  
+
   useEffect(() => {
     // connect websocket
     const stompClient = new Client({
@@ -62,6 +62,11 @@ const DashboardHome = ({ setActiveKey }) => {
             console.log("Savings Goals table has an update");
             queryClient.invalidateQueries("goals");
           }
+        });
+
+        stompClient.subscribe("/user/queue/alerts", (message) => {
+          console.log(`Savings Goals Alerts has an update: ${message.body}`);
+          queryClient.invalidateQueries({ queryKey: ["alerts"] });
         });
 
         stompClient.subscribe("/user/queue/budgets", (message) => {
@@ -109,7 +114,7 @@ const DashboardHome = ({ setActiveKey }) => {
     const totalBudget = monthlyBudget.totalBudget ? monthlyBudget.totalBudget : null;
     monthlyBudgetPlannedAmount = (totalBudget !== null ? totalBudget.plannedAmount : null);
   }
-  
+
   // placeholder summary cards data
   const summaryCards = [
     { title: "Total Expenses", value: totalExpenses, icon: "💸", bg: "#d9f5c1"},
@@ -224,7 +229,7 @@ const DashboardHome = ({ setActiveKey }) => {
             >
               {/* Spending Analysis chart for selected time period */}
               <div style={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center", color: "#999" }}>
-                {filteredTransactions.length === 0 ? `No recorded transactions this ${timeFilter}` : 
+                {filteredTransactions.length === 0 ? `No recorded transactions this ${timeFilter}` :
                   <SpendingByCategoryPieChart transactions={filteredTransactions} categories={categories}/>
                 }
               </div>

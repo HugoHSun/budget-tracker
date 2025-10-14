@@ -140,7 +140,7 @@ public class MonthlyBudgetService {
      * Checks if a budget already exists for the given unique combination.
      *
      * @param userId The ID of the user.
-     * @param yearMonth The year and month string (e.g., "2025-10").
+     * @param yearMonthString The year and month string (e.g., "2025-10").
      * @param categoryId The ID of the category.
      * @return An Optional<MonthlyBudget> containing the existing budget if found.
      */

@@ -2,6 +2,8 @@ package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.ErrorRes;
 import au.edu.sydney.uni.trackerbackend.model.User;
+import au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy;
+import au.edu.sydney.uni.trackerbackend.repository.UserGoalThresholdPolicyRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import au.edu.sydney.uni.trackerbackend.security.AuthUser;
 import au.edu.sydney.uni.trackerbackend.security.JwtService;
@@ -14,6 +16,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -34,6 +37,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 @RestController
@@ -42,6 +47,7 @@ import java.util.Set;
 public class AuthController {
 
     private final UserRepository userRepo;
+    private final UserGoalThresholdPolicyRepository policyRepo;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authManager;
     private final JwtService jwtService;
@@ -130,9 +136,10 @@ public class AuthController {
     })
     @SecurityRequirements(value = {})
     @PostMapping("/register")
+    @Transactional
     public ResponseEntity<RegisterRes> register(@Valid @RequestBody RegisterReq req) {
         if (userRepo.existsByEmail(req.email())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use123123");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
         }
 
         var u = new User();
@@ -142,8 +149,13 @@ public class AuthController {
         u.setPasswordHash(passwordEncoder.encode(req.password()));
         userRepo.save(u);
 
-        RegisterRes body = new RegisterRes(toUserRes(u, Set.of("USER")));
+        var policy = new UserGoalThresholdPolicy();
+        policy.setUser(u);
+        policy.setPolicyVersion(1);
+        policy.setThresholds(new ArrayList<>(List.of(25, 50, 75, 100)));
+        policyRepo.save(policy);
 
+        RegisterRes body = new RegisterRes(toUserRes(u, Set.of("USER")));
         return ResponseEntity.created(URI.create("/api/auth/me")).body(body);
     }
 
@@ -229,7 +241,7 @@ public class AuthController {
         return toUserRes(u, me.roles());
     }
 
-    private static UserRes toUserRes(User u, Set<String> roles) {
+    public static UserRes toUserRes(User u, Set<String> roles) {
         String fullName = u.getFirstName() + " " + u.getLastName();
         return new UserRes(
             u.getId(),
