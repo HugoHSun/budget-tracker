@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 
 @Entity
@@ -44,11 +45,14 @@ public class GoalAlert extends BaseModel {
     private boolean dismissed = false;
 
     @Column(name = "dismissed_at")
-    private OffsetDateTime dismissedAt;
+    private Instant dismissedAt;
 
     /** Threshold policy version used when this alert was created */
     @Column(name = "policy_version", nullable = false)
     private int policyVersion;
+
+    @Column(name = "title", nullable = false, length = 100)
+    private String title;
 
     @Column(name = "message", nullable = false, length = 500)
     private String message;

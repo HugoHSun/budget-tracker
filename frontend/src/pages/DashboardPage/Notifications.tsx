@@ -1,126 +1,192 @@
-import React, { useState, useMemo } from 'react';
-import { Button, Badge, Typography, Divider } from 'antd';
-import { BellOutlined, DeleteOutlined, ExclamationCircleFilled, GiftFilled, SunFilled } from '@ant-design/icons';
-import { Popover } from 'antd';
-import {useQuery} from "@tanstack/react-query";
-import {api} from "@/api/http";
+import React, { useMemo, useState } from "react";
+import { Badge, Button, Divider, Popover, Typography, App } from "antd";
+import { BellOutlined, DeleteOutlined } from "@ant-design/icons";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/api/http";
 
-const groupNotifications = (notifications: any[]) => {
+type GoalAlertMsg = {
+  id: number;
+  title: string;
+  message: string;
+  createdAt: string; // ISO-8601 from backend (Instant)
+};
+
+type AlertsPayload = {
+  count: number;
+  items: GoalAlertMsg[];
+};
+
+// --- helpers ---
+const toDate = (iso: string) => new Date(iso);
+
+// simple “this week / last week / older” grouping using createdAt
+function groupByTime(items: GoalAlertMsg[]) {
   const now = new Date();
-  const thisWeek: any[] = [];
-  const lastWeek: any[] = [];
-  const others: Record<string, any[]> = {};
+  const msDay = 24 * 60 * 60 * 1000;
+  const thisWeek: GoalAlertMsg[] = [];
+  const lastWeek: GoalAlertMsg[] = [];
+  const others: Record<string, GoalAlertMsg[]> = {};
 
-  notifications.forEach((n) => {
-    const date = n.dateObj;
-    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+  items.forEach((n) => {
+    const d = toDate(n.createdAt);
+    const diffDays = Math.floor((now.getTime() - d.getTime()) / msDay);
     if (diffDays < 7) {
       thisWeek.push(n);
     } else if (diffDays < 14) {
       lastWeek.push(n);
     } else {
-      const dateStr = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-      if (!others[dateStr]) others[dateStr] = [];
-      others[dateStr].push(n);
+      const key = d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+      (others[key] ||= []).push(n);
     }
   });
+
+  // sort newest first inside groups (optional)
+  const desc = (a: GoalAlertMsg, b: GoalAlertMsg) => +toDate(b.createdAt) - +toDate(a.createdAt);
+  thisWeek.sort(desc);
+  lastWeek.sort(desc);
+  Object.values(others).forEach((arr) => arr.sort(desc));
+
   return { thisWeek, lastWeek, others };
-};
+}
 
-const Notifications = () => {
-  const [visible, setVisible] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 1, title: 'Budget Alert!', description: 'You have exceeded your budget for entertainment ($100) this month by $20.', dateObj: new Date('2025-10-13'), icon: <ExclamationCircleFilled style={{ color: '#faad14', fontSize: 20 }} /> },
-    { id: 2, title: 'Budget Alert!', description: 'You have spent 25% of your budget for food this month ($100), with $75 remaining.', dateObj: new Date('2025-10-12'), icon: <ExclamationCircleFilled style={{ color: '#faad14', fontSize: 20 }} /> },
-    { id: 3, title: 'Congrats!', description: 'You have achieved your saving goal for New Laptop!', dateObj: new Date('2025-10-07'), icon: <GiftFilled style={{ color: '#52c41a', fontSize: 20 }} /> },
-    { id: 4, title: 'Milestone achieved!', description: 'You have reached 25% of your saving goal for Vacation!', dateObj: new Date('2025-08-30'), icon: <SunFilled style={{ color: '#faad14', fontSize: 20 }} /> },
-  ]);
+const Notifications: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  const qc = useQueryClient();
+  const { message: toast } = App.useApp();
 
-  const { data } = useQuery({
+  // 1) fetch list+count (merged endpoint)
+  const { data, isLoading, isError } = useQuery<AlertsPayload>({
     queryKey: ["alerts"],
-    queryFn: () => api.get("/goals/alerts").then(res => res.data),
+    queryFn: async () => (await api.get("/goals/alerts")).data,
+    staleTime: 0,
   });
 
-  const count  = data?.count ?? 0;
-  const alerts = data?.items ?? [];
+  const count = data?.count ?? 0;
+  const items = data?.items ?? [];
 
+  // 2) dismiss (PATCH /goals/alerts/{id}) with optimistic update
+  const dismissMutation = useMutation({
+    mutationFn: async (id: number) => api.patch(`/goals/alerts/${id}`),
+    onMutate: async (id: number) => {
+      await qc.cancelQueries({ queryKey: ["alerts"] });
+      const previous = qc.getQueryData<AlertsPayload>(["alerts"]);
+      if (previous) {
+        const next: AlertsPayload = {
+          count: Math.max(0, previous.count - 1),
+          items: previous.items.filter((a) => a.id !== id),
+        };
+        qc.setQueryData(["alerts"], next);
+      }
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.previous) qc.setQueryData(["alerts"], ctx.previous);
+      toast.error("Failed to dismiss alert. Please try again.");
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["alerts"] });
+    },
+  });
 
-  const handleDeleteNotification = (id: number) => {
-    setNotifications((prev) => prev.filter((notification) => notification.id !== id));
-  };
+  const grouped = useMemo(() => groupByTime(items), [items]);
 
-  const handleClearAll = () => {
-    setNotifications([]);
-  };
-
-  const grouped = useMemo(() => groupNotifications(notifications), [notifications]);
-
-  const notificationPanel = (
-    <div style={{ width: 350, maxHeight: 400, overflowY: 'auto', background: '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.15)', borderRadius: 8, padding: 16, border: '2px solid #d9d9d9' }}>
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+  const panel = (
+    <div
+      style={{
+        width: 350,
+        maxHeight: 400,
+        overflowY: "auto",
+        background: "#fff",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+        borderRadius: 8,
+        padding: 16,
+        border: "2px solid #d9d9d9",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
         <Typography.Title level={5} style={{ margin: 0 }}>
-          Notifications ({notifications.length})
+          Notifications {isLoading ? "" : `(${count})`}
         </Typography.Title>
-        <Button
-          type="text"
-          icon={<DeleteOutlined style={{ color: '#ff4d4f' }} />}
-          onClick={handleClearAll}
-          style={{ marginLeft: 'auto' }}
-          disabled={notifications.length === 0}
-        />
       </div>
-      <Divider style={{ margin: '8px 0' }} />
+      <Divider style={{ margin: "8px 0" }} />
 
-      {notifications.length === 0 ? (
+      {isLoading ? (
+        <Typography.Text type="secondary">Loading…</Typography.Text>
+      ) : isError ? (
+        <Typography.Text type="danger">Failed to load alerts.</Typography.Text>
+      ) : count === 0 ? (
         <Typography.Text type="secondary">No notifications</Typography.Text>
       ) : (
         <>
           {grouped.thisWeek.length > 0 && (
             <>
               <Typography.Text strong>This week</Typography.Text>
-              {grouped.thisWeek.map((item) => (
-                <div key={item.id} style={{ display: 'flex', alignItems: 'flex-start', margin: '10px 0' }}>
-                  {item.icon}
-                  <div style={{ marginLeft: 8, flex: 1 }}>
-                    <Typography.Text strong>{item.title}</Typography.Text>
+              {grouped.thisWeek.map((n) => (
+                <div key={n.id} style={{ display: "flex", gap: 8, margin: "10px 0" }}>
+                  <BellOutlined style={{ fontSize: 18, marginTop: 2, color: "#faad14" }} />
+                  <div style={{ flex: 1 }}>
+                    <Typography.Text strong>{n.title}</Typography.Text>
                     <br />
-                    <Typography.Text>{item.description}</Typography.Text>
+                    <Typography.Text>{n.message}</Typography.Text>
                   </div>
-                  <Button type="text" size="small" icon={<DeleteOutlined />} onClick={() => handleDeleteNotification(item.id)} />
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label="Dismiss"
+                    icon={<DeleteOutlined />}
+                    onClick={() => dismissMutation.mutate(n.id)}
+                    loading={dismissMutation.isPending && dismissMutation.variables === n.id}
+                  />
                 </div>
               ))}
             </>
           )}
+
           {grouped.lastWeek.length > 0 && (
             <>
-              <Divider style={{ margin: '8px 0' }} />
+              <Divider style={{ margin: "8px 0" }} />
               <Typography.Text strong>Last week</Typography.Text>
-              {grouped.lastWeek.map((item) => (
-                <div key={item.id} style={{ display: 'flex', alignItems: 'flex-start', margin: '10px 0' }}>
-                  {item.icon}
-                  <div style={{ marginLeft: 8, flex: 1 }}>
-                    <Typography.Text strong>{item.title}</Typography.Text>
+              {grouped.lastWeek.map((n) => (
+                <div key={n.id} style={{ display: "flex", gap: 8, margin: "10px 0" }}>
+                  <BellOutlined style={{ fontSize: 18, marginTop: 2, color: "#faad14" }} />
+                  <div style={{ flex: 1 }}>
+                    <Typography.Text strong>{n.title}</Typography.Text>
                     <br />
-                    <Typography.Text>{item.description}</Typography.Text>
+                    <Typography.Text>{n.message}</Typography.Text>
                   </div>
-                  <Button type="text" size="small" icon={<DeleteOutlined />} onClick={() => handleDeleteNotification(item.id)} />
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label="Dismiss"
+                    icon={<DeleteOutlined />}
+                    onClick={() => dismissMutation.mutate(n.id)}
+                    loading={dismissMutation.isPending && dismissMutation.variables === n.id}
+                  />
                 </div>
               ))}
             </>
           )}
-          {Object.keys(grouped.others).map((dateStr) => (
+
+          {Object.entries(grouped.others).map(([dateStr, arr]) => (
             <React.Fragment key={dateStr}>
-              <Divider style={{ margin: '8px 0' }} />
+              <Divider style={{ margin: "8px 0" }} />
               <Typography.Text strong>{dateStr}</Typography.Text>
-              {grouped.others[dateStr].map((item) => (
-                <div key={item.id} style={{ display: 'flex', alignItems: 'flex-start', margin: '10px 0' }}>
-                  {item.icon}
-                  <div style={{ marginLeft: 8, flex: 1 }}>
-                    <Typography.Text strong>{item.title}</Typography.Text>
+              {arr.map((n) => (
+                <div key={n.id} style={{ display: "flex", gap: 8, margin: "10px 0" }}>
+                  <BellOutlined style={{ fontSize: 18, marginTop: 2, color: "#faad14" }} />
+                  <div style={{ flex: 1 }}>
+                    <Typography.Text strong>{n.title}</Typography.Text>
                     <br />
-                    <Typography.Text>{item.description}</Typography.Text>
+                    <Typography.Text>{n.message}</Typography.Text>
                   </div>
-                  <Button type="text" size="small" icon={<DeleteOutlined />} onClick={() => handleDeleteNotification(item.id)} />
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label="Dismiss"
+                    icon={<DeleteOutlined />}
+                    onClick={() => dismissMutation.mutate(n.id)}
+                    loading={dismissMutation.isPending && dismissMutation.variables === n.id}
+                  />
                 </div>
               ))}
             </React.Fragment>
@@ -132,20 +198,16 @@ const Notifications = () => {
 
   return (
     <Popover
-      content={notificationPanel}
+      content={panel}
       trigger="click"
-      open={visible}
-      onOpenChange={setVisible}
+      open={open}
+      onOpenChange={setOpen}
       placement="bottomRight"
       overlayStyle={{ padding: 0 }}
-      overlayInnerStyle={{ background: 'transparent', boxShadow: 'none' }}
+      overlayInnerStyle={{ background: "transparent", boxShadow: "none" }}
     >
-      <Badge count={notifications.length} offset={[6, 0]}>
-        <Button
-          type="text"
-          icon={<BellOutlined />}
-          style={{ fontSize: '20px' }}
-        />
+      <Badge count={count} offset={[6, 0]}>
+        <Button type="text" icon={<BellOutlined />} style={{ fontSize: 20 }} />
       </Badge>
     </Popover>
   );

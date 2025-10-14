@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -43,7 +44,7 @@ public class SavingsGoalController {
         BigDecimal amount
     ) {}
 
-    public record GoalAlertMsg(Long id, String message) {}
+    public record GoalAlertMsg(Long id, String title, String message, Instant createdAt) {}
 
     public record GoalAlertListRes(
         long count,
@@ -62,6 +63,15 @@ public class SavingsGoalController {
     public ResponseEntity<GoalAlertListRes> getVisibleAlertsWithCount(
         @AuthenticationPrincipal(expression = "id") long userId) {
         return ResponseEntity.ok(alertService.getVisibleAlertsWithCount(userId));
+    }
+
+    // Dismiss a single alert (idempotent)
+    @PatchMapping("/alerts/{alertId}")
+    public ResponseEntity<Void> dismissAlert(
+        @AuthenticationPrincipal(expression = "id") long userId,
+        @PathVariable long alertId) {
+        alertService.dismissAlert(userId, alertId);
+        return ResponseEntity.noContent().build(); // 204
     }
 
     @PostMapping

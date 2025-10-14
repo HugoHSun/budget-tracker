@@ -57,9 +57,11 @@ public class SavingsGoalService {
                     a.setProgressRatio(afterRatio);
                     a.setPolicyVersion(policy.getPolicyVersion());
                     if (percent >= 100) {
-                        a.setMessage("🏆 Congrats! \"" + goal.getName() + "\" is fully achieved! 🎉");
+                        a.setTitle("🏆 Goal Achieved!");
+                        a.setMessage("Congrats! " + goal.getName() + " is fully achieved!");
                     } else {
-                        a.setMessage("🎯 \"" + goal.getName() + "\" reached " + percent + "% — keep going!");
+                        a.setTitle("🎯 Goal Milestone Reached!");
+                        a.setMessage(goal.getName() + " reached " + percent + "% — keep going!");
                     }
                     alertRepo.save(a);
                 }
