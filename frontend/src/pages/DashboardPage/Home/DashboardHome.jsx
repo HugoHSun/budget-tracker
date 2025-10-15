@@ -65,7 +65,7 @@ const DashboardHome = ({ setActiveKey }) => {
         });
 
         stompClient.subscribe("/user/queue/alerts", (message) => {
-          console.log(`Savings Goals Alerts has an update: ${message.body}`);
+          console.log(`Alerts has an update: ${message.body}`);
           queryClient.invalidateQueries({ queryKey: ["alerts"] });
         });
 

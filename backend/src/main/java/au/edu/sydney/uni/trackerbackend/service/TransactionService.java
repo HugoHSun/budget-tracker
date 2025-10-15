@@ -17,18 +17,25 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class TransactionService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
+    private final MonthlyBudgetService monthlyBudgetService;
     private final NotificationService notificationService;
     @Autowired
-    public TransactionService(UserRepository userRepository, CategoryRepository categoryRepository, TransactionRepository transactionRepository, NotificationService notificationService) {
+    public TransactionService(UserRepository userRepository,
+                              CategoryRepository categoryRepository,
+                              TransactionRepository transactionRepository,
+                              MonthlyBudgetService monthlyBudgetService,
+                              NotificationService notificationService) {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
+        this.monthlyBudgetService = monthlyBudgetService;
         this.notificationService = notificationService;
     }
 
@@ -41,11 +48,16 @@ public class TransactionService {
         Transaction transaction = new Transaction(userRepository.getReferenceById(userId), categoryRepository.getReferenceById(categoryId), date, amount, note);
         transaction = transactionRepository.save(transaction);
 
+        final boolean alertsChanged = monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, date, categoryId);
         TransactionSynchronizationManager.registerSynchronization(
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
                     notificationService.notifyTransactionUpdate(userId);
+                    notificationService.notifyBudgetsUpdate(userId);
+                    if (alertsChanged) {
+                        notificationService.notifyAlertsChanged(userId);
+                    }
                 }
             }
         );
@@ -66,12 +78,20 @@ public class TransactionService {
             .orElseThrow(() -> new TransactionNotFound(
                 "Transaction " + transactionId + " not found for user " + userId));
 
+        LocalDate previousDate = transaction.getDate();
+        Long previousCategoryId = transaction.getCategory().getId();
+
         transactionRepository.delete(transaction);
+        final boolean alertsChanged = monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, previousDate, previousCategoryId);
         TransactionSynchronizationManager.registerSynchronization(
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
                     notificationService.notifyTransactionUpdate(userId);
+                    notificationService.notifyBudgetsUpdate(userId);
+                    if (alertsChanged) {
+                        notificationService.notifyAlertsChanged(userId);
+                    }
                 }
             }
         );
@@ -88,6 +108,9 @@ public class TransactionService {
             throw new NegativeAmountException("Amount must be greater than zero");
         }
 
+        LocalDate previousDate = transaction.getDate();
+        Long previousCategoryId = transaction.getCategory().getId();
+
         //update fields:
         transaction.setCategory(categoryRepository.getReferenceById(categoryId));
         transaction.setDate(date);
@@ -95,11 +118,20 @@ public class TransactionService {
         transaction.setNote(note);
 
         transaction = transactionRepository.save(transaction);
+        boolean alertsChanged = monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, date, categoryId);
+        if (!previousDate.equals(date) || !Objects.equals(previousCategoryId, categoryId)) {
+            alertsChanged |= monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, previousDate, previousCategoryId);
+        }
+        final boolean alertsChangedFinal = alertsChanged;
         TransactionSynchronizationManager.registerSynchronization(
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
                     notificationService.notifyTransactionUpdate(userId);
+                    notificationService.notifyBudgetsUpdate(userId);
+                    if (alertsChangedFinal) {
+                        notificationService.notifyAlertsChanged(userId);
+                    }
                 }
             }
         );

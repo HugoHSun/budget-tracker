@@ -20,7 +20,7 @@ public class NotificationService {
         messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/goals", 1);
     }
 
-    public void notifySavingGoalsAlertsChanged(Long userId) {
+    public void notifyAlertsChanged(Long userId) {
         messagingTemplate.convertAndSendToUser(
             String.valueOf(userId),
             "/queue/alerts",

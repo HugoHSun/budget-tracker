@@ -47,7 +47,7 @@ public class GoalAlertService {
         // After-commit WS fan-out so other tabs/devices refresh
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() {
-                notificationService.notifySavingGoalsAlertsChanged(userId);
+                notificationService.notifyAlertsChanged(userId);
             }
         });
     }

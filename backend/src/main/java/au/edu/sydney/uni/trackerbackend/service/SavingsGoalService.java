@@ -172,7 +172,7 @@ public class SavingsGoalService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() {
                 notificationService.notifySavingGoalsUpdate(userId);
-                notificationService.notifySavingGoalsAlertsChanged(userId);
+                notificationService.notifyAlertsChanged(userId);
             }
         });
 
@@ -190,6 +190,7 @@ public class SavingsGoalService {
                 @Override
                 public void afterCommit() {
                     notificationService.notifySavingGoalsUpdate(userId);
+                    notificationService.notifyAlertsChanged(userId);
                 }
             }
         );
@@ -231,7 +232,7 @@ public class SavingsGoalService {
                 @Override
                 public void afterCommit() {
                     notificationService.notifySavingGoalsUpdate(userId);
-                    notificationService.notifySavingGoalsAlertsChanged(userId);
+                    notificationService.notifyAlertsChanged(userId);
                 }
             }
         );
