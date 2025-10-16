@@ -3,6 +3,7 @@ import { useState } from "react";
 import CategoryService from "@/api/CategoryService.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { categoriesKey } from "@/queries/useCategoriesQuery.js";
+import { transactionsKey} from "@/queries/useTransactionsQuery.js";
 
 export default function EditCategoryModal({ open, onClose, categories }) {
   const [form] = Form.useForm();
@@ -35,6 +36,8 @@ export default function EditCategoryModal({ open, onClose, categories }) {
       await CategoryService.update(selectedCategoryId, payload);
       message.success("Category updated successfully");
       queryClient.invalidateQueries({ queryKey: categoriesKey });
+      queryClient.invalidateQueries({ queryKey: transactionsKey });
+
       form.resetFields();
       onClose();
     } catch (err) {
