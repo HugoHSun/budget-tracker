@@ -16,11 +16,10 @@ export default function CategoryManagement() {
 
   const [isCategoryModalOpen, setCategoryModalOpen] = useState(false);
   const [isEditCatModalOpen, setEditCatModalOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   if (isLoading) return <Spin tip="Loading categories..." />;
   if (isError) return <div>Error loading categories</div>;
-
-  const queryClient = useQueryClient();
 
   const handleDelete = async (categoryId) => {
     try {

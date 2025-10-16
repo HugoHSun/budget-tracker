@@ -1,15 +1,20 @@
-import { Button, Row, Col, Layout, Spin, Popconfirm, message } from "antd";
-import { PlusOutlined, EditOutlined, CloseOutlined } from '@ant-design/icons';
+import { Row, Col, Layout, Button, Popconfirm } from "antd";
 import './Settings.css';
-import { useState } from "react";
-import {categoriesKey, useCategoriesQuery} from "@/queries/useCategoriesQuery.js";
-import { useQueryClient } from "@tanstack/react-query";
-import AddCategoryModal from "@/pages/DashboardPage/Settings/Categories/AddCategoryModal.jsx";
-import CategoryService from "@/api/CategoryService.js";
-import EditCategoryModal from "@/pages/DashboardPage/Settings/Categories/EditCategoryModal.jsx";
+import {useAuth} from "@/auth/AuthProvider.js";
+import {useNavigate} from "react-router-dom";
+
+//Components:
 import CategoryManagement from "@/pages/DashboardPage/Settings/Categories/CategoryManagement.jsx";
 
 export default function Settings() {
+  const { logout } = useAuth();
+  const { navigate } = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <>
       <Layout className="subpageLayout">
@@ -21,6 +26,21 @@ export default function Settings() {
 
         { /* Category Management */ }
         <CategoryManagement />
+
+        { /* Logout button */}
+        <Row>
+          <Popconfirm
+            title="Logout"
+            description="Are you sure you want to log out?"
+            okText="Yes"
+            cancelText="No"
+            onConfirm={handleLogout}
+          >
+            <Button className="logout-button">
+              Logout
+            </Button>
+          </Popconfirm>
+        </Row>
 
       </Layout>
     </>

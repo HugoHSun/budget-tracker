@@ -64,7 +64,6 @@ const Dashboard = () => {
     { key: '4', component: <BudgetPage /> },
     { key: '5', component: <SavingGoals /> },
     { key: '6', component: <Settings /> },
-    { key: '7', component: <Categories /> },
   ];
 
 
@@ -108,11 +107,6 @@ const Dashboard = () => {
               key: '6',
               icon: <SettingOutlined />,
               label: 'Setting',
-            },
-            {
-              key: '7',
-              icon: <MdCategory />,
-              label: 'Categories',
             },
           ]}
         />
