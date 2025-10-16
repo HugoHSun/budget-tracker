@@ -49,9 +49,6 @@ public class MonthlyBudgetService {
     public List<Integer> getBudgetAlertThresholds(MonthlyBudget budget) {
         List<Integer> alerts = new ArrayList<Integer>();
         for (BudgetAlert budgetAlert:budget.getAlerts()) {
-            if (budgetAlert.isDismissed()) {
-                continue;
-            }
             alerts.add(budgetAlert.getThresholdPercent());
         }
 
