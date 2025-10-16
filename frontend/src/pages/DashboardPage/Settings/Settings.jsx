@@ -6,6 +6,7 @@ import {categoriesKey, useCategoriesQuery} from "@/queries/useCategoriesQuery.js
 import { useQueryClient } from "@tanstack/react-query";
 import AddCategoryModal from "@/pages/DashboardPage/Settings/Categories/AddCategoryModal.jsx";
 import CategoryService from "@/api/CategoryService.js";
+import EditCategoryModal from "@/pages/DashboardPage/Settings/Categories/EditCategoryModal.jsx";
 
 export default function Settings() {
   const { data: categories, isLoading, isError } = useCategoriesQuery();
@@ -15,6 +16,7 @@ export default function Settings() {
   const queryClient = useQueryClient();
 
   const [isCategoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [isEditCatModalOpen, setEditCatModalOpen] = useState(false);
 
   if (isLoading) return <Spin tip="Loading categories..." />;
   if (isError) return <div>Error loading categories</div>;
@@ -42,10 +44,18 @@ export default function Settings() {
         </Row>
 
         { /* Category Management */ }
-        <div style={{ marginLeft: "40px" }}>
+        <div className="category-management-container">
           <Row>
-            <Col>
-              <h3 className="settings-session-heading">📑 My Categories</h3>
+            <Col className="settings-session-heading">
+              <h3>📑 My Categories
+                <Button
+                  icon={<EditOutlined />}
+                  type="text"
+                  onClick={() => setEditCatModalOpen(true)}
+                  className="category-edit-button"
+                />
+
+              </h3>
             </Col>
           </Row>
           <Row>
@@ -71,7 +81,7 @@ export default function Settings() {
                 </div>
               </Col>
             ))) : (
-              <div>
+              <div className="no-cat-text">
                 <p>No custom categories yet.</p>
               </div>
             )}
@@ -80,14 +90,24 @@ export default function Settings() {
             <Col>
               <Button
                 icon={<PlusOutlined />}
+                type="text"
                 className="plus-button"
                 onClick={() => setCategoryModalOpen(true)}
               />
             </Col>
           </Row>
+
+          {/* Add Cat Modal */}
           <AddCategoryModal
             open={isCategoryModalOpen}
             onClose={() => setCategoryModalOpen(false)}
+          />
+
+          {/* Edit Cat Modal */}
+          <EditCategoryModal
+            open={isEditCatModalOpen}
+            onClose={() => setEditCatModalOpen(false)}
+            categories={userCategories}
           />
 
         </div>

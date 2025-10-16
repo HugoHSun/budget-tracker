@@ -2,6 +2,20 @@
   font-size: 25px;
   margin-top: 40px;
 }
+
+.category-management-container {
+  margin-left: 40px;
+}
+
+.category-edit-button {
+  color: #1677ff;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
 .plus-button {
   border: none;
   font-size: 28px;
@@ -12,7 +26,7 @@
 }
 
 .plus-button:hover {
-  color: #fafafa;
+  color: #474242;
 }
 
 .category-card {
@@ -40,4 +54,9 @@
 
 .category-delete:hover {
   color: #40a9ff;
+}
+
+.no-cat-text {
+  margin-left: 5px;
+  margin-right: 10px;
 }

@@ -68,7 +68,30 @@ public class CategoryService {
             cat.setActive(false);
             repo.save(cat);
         }
+
+        
         // Idempotent: already inactive → do nothing
+    }
+
+    @Transactional
+    public CategoryRes update(Long userId, Long categoryId, String name, String icon) {
+        var cat = repo.findById(categoryId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+
+        if (cat.getUser() == null)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Preset categories cannot be modified");
+        if (!cat.getUser().getId().equals(userId))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this category");
+
+        String cleanName = name.trim();
+        String cleanIcon = icon == null ? null : icon.trim();
+        
+        cat.setName(cleanName);
+        cat.setIcon(cleanIcon);
+        var res = repo.save(cat);
+
+        return toRes(res);
+        
     }
 
     private CategoryRes toRes(Category c) {

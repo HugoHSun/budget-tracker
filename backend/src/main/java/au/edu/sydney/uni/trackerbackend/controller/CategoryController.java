@@ -75,4 +75,25 @@ public class CategoryController {
         service.deactivate(userId, id);
         return ResponseEntity.noContent().build();
     }
+
+    /**
+     * Update a category.
+     * - Input: name, icon
+     * - Returns: 201 + resource body (CategoryRes)
+     */
+    @Operation(summary = "Update a category")
+    @ApiResponse(responseCode = "200", description = "Updated")
+    @PutMapping("/{id}")
+    public ResponseEntity<CategoryRes> updateCategory(
+        @AuthenticationPrincipal(expression = "id") Long userId,
+        @PathVariable Long id,
+        @RequestBody CategoryCreateReq req
+    ){
+        CategoryRes updated = service.update(userId, id, req.name(), req.icon());
+        var location = "/api/categories/" + updated.id();
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
+            .header(HttpHeaders.LOCATION, location)
+            .body(updated);
+    }
 }
