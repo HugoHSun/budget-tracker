@@ -99,7 +99,8 @@ public class CategoryService {
             c.getId(),
             c.getName(),
             c.getIcon(),
-            c.getUser() == null
+            c.getUser() == null,
+            c.isActive()
         );
     }
 }

@@ -9,7 +9,7 @@ import {categoriesKey, useCategoriesQuery} from "@/queries/useCategoriesQuery.js
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function CategoryManagement() {
-  const { data: categories, isLoading, isError } = useCategoriesQuery();
+  const { data: categories, isLoading, isError } = useCategoriesQuery(false);
   const userCategories = categories?.filter(
     (cat) => !cat.preset
   );

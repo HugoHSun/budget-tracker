@@ -32,9 +32,22 @@ public class CategoryController {
         String icon
     ) { }
 
+    /**
+     * Get category list, including the user custom categories and global preset ones.
+     * If includedDisabled - include the disabled categories - to be displayed in Transaction List in Dashboard page (Transaction History)
+     */
     @GetMapping
-    public ResponseEntity<List<CategoryRes>> getAllCategories(@AuthenticationPrincipal(expression = "id") long userId){
-        List<CategoryRes> categories = repo.findVisibleActiveCategoryViews(userId);
+    public ResponseEntity<List<CategoryRes>> getAllCategories(
+            @AuthenticationPrincipal(expression = "id") long userId,
+            @RequestParam(defaultValue = "false") boolean includeDisabled
+        ){
+        List<CategoryRes> categories;    
+        if (includeDisabled) {
+            categories = repo.findByUserIncludingDisabled(userId);
+        } else {
+            categories = repo.findVisibleActiveCategoryViews(userId);
+        }
+        
         return ResponseEntity.ok(categories);
     }
 

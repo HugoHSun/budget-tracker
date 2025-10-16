@@ -3,8 +3,10 @@ import type { ID, CategoryCreateReq, CategoryRes } from "@/api/types";
 
 class CategoryService {
   /** Get the current user's active categories (including global preset categories) */
-  async list(): Promise<CategoryRes[]> {
-    const { data } = await api.get<CategoryRes[]>("/categories");
+  async list(includeDisabled : boolean): Promise<CategoryRes[]> {
+    const { data } = await api.get<CategoryRes[]>("/categories",{
+      params: { includeDisabled }, // 👈 matches @RequestParam
+    });
     return data;
   }
 

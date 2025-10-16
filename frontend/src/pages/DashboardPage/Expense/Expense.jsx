@@ -13,8 +13,10 @@ import { useTransactionsQuery } from "@/queries/useTransactionsQuery";
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 	const [expenseToEdit, setEditingExpense] = useState(null);
-	const queryClient = useQueryClient();
-  const { data: categories } = useCategoriesQuery();
+  const { data: categories } = useCategoriesQuery(true);
+  const activeCategories = categories?.filter(
+    (cat) => cat.isActive
+  );
 	const { data: expenses } = useTransactionsQuery();
 
 	// add/edit handler
@@ -63,7 +65,7 @@ export default function ExpenseManagement() {
 					open={isModalOpen}
 					onClose={() => setIsModalOpen(false)}
 					onAdd={handleAddExpense}
-          categories={categories}
+          categories={activeCategories}
 					initialValues={expenseToEdit}
 				/>
 
