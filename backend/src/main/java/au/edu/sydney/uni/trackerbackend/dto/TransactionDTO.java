@@ -1,5 +1,6 @@
 package au.edu.sydney.uni.trackerbackend.dto;
 
+import au.edu.sydney.uni.trackerbackend.dto.CategoryRes;
 import au.edu.sydney.uni.trackerbackend.model.Category;
 import au.edu.sydney.uni.trackerbackend.model.Transaction;
 import au.edu.sydney.uni.trackerbackend.model.User;
@@ -14,7 +15,8 @@ public class TransactionDTO {
     private BigDecimal amount;
 //    private User user;
     private LocalDate date;
-    private Category category;
+    private CategoryRes category;
+
     private String note;
 
     public TransactionDTO(Transaction transaction) {
@@ -22,7 +24,12 @@ public class TransactionDTO {
         this.amount = transaction.getAmount();
 //        this.user = transaction.getUser();
         this.date = transaction.getDate();
-        this.category = transaction.getCategory();
+
+        Category cat = transaction.getCategory();
+        if (cat != null) {
+            this.category = new CategoryRes(cat.getId(), cat.getName(), cat.getIcon(), cat.getUser() == null, cat.isActive());
+        }
+        
         this.note = transaction.getNote();
     }
 }
