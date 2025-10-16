@@ -1,0 +1,43 @@
+.settings-session-heading {
+  font-size: 25px;
+  margin-top: 40px;
+}
+.plus-button {
+  border: none;
+  font-size: 28px;
+  color: #1890ff;
+  padding: 0;
+  width: auto;
+  height: auto;
+}
+
+.plus-button:hover {
+  color: #fafafa;
+}
+
+.category-card {
+  background: #fafafa;
+  border-radius: 17px;
+  padding: 4px 10px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-right: 12px;
+}
+
+.category-icon {
+  font-size: 1.2em;
+  margin-right: 10px;
+}
+
+.category-name {
+  font-size: 20px;
+  margin-right: 10px;
+}
+
+.category-delete {
+  opacity: 70%;
+}
+
+.category-delete:hover {
+  color: #40a9ff;
+}
