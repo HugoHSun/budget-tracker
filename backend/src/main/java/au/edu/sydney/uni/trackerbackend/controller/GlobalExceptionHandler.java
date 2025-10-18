@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -59,6 +60,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorRes> handleBadJson(HttpMessageNotReadableException ex) {
         return ResponseEntity.badRequest().body(new ErrorRes("MALFORMED_JSON", "Request body is invalid or unreadable"));
+    }
+
+    @ExceptionHandler(JpaSystemException.class)
+    public ResponseEntity<ErrorRes> handleJpaSystemException(JpaSystemException ex) {
+        Throwable root = ex.getRootCause();
+        String message = root != null ? root.getMessage() : ex.getMessage();
+
+        log.error("JPA SYSTEM EXCEPTION - ROOT MESSAGE: {}", message);
+
+        // Check if it’s your trigger message
+        if ((message != null && message.contains("Category budget sum")) || (message != null && message.contains("New total budget amount"))) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorRes("BUSINESS_RULE_VIOLATION", message));
+        }
+
+        // Fallback: internal server error
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(new ErrorRes("INTERNAL_SERVER_ERROR", "Database operation failed: " + message));
     }
 
     // 500: last-resort fallback

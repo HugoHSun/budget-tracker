@@ -6,10 +6,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 
 import './index.css'
 import App from './App.jsx'
-import {seedBudgets} from "@/utils/seedBudgets.js";
 import { AuthProvider } from "@/auth/AuthProvider.js";
-
-seedBudgets()
 
 // Central cache/policy for the whole app
 const queryClient = new QueryClient({
