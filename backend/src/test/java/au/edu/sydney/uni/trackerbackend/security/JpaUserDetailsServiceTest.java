@@ -2,7 +2,6 @@ package au.edu.sydney.uni.trackerbackend.security;
 
 import au.edu.sydney.uni.trackerbackend.model.User;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,21 +24,14 @@ class JpaUserDetailsServiceTest {
     @InjectMocks
     private JpaUserDetailsService jpaUserDetailsService;
 
-    private User testUser;
-
-    @BeforeEach
-    void setUp() {
-        // Create a mock user with ID
-        testUser = mock(User.class);
-        when(testUser.getId()).thenReturn(1L);
-        when(testUser.getEmail()).thenReturn("test@example.com");
-        when(testUser.getPasswordHash()).thenReturn("hashedPassword123");
-    }
-
     @Test
     void testLoadUserByUsernameSuccess() {
         // Given
         String email = "test@example.com";
+        User testUser = mock(User.class);
+        when(testUser.getId()).thenReturn(1L);
+        when(testUser.getEmail()).thenReturn(email);
+        when(testUser.getPasswordHash()).thenReturn("hashedPassword123");
         when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
 
         // When
@@ -50,9 +42,9 @@ class JpaUserDetailsServiceTest {
         assertInstanceOf(LoginUser.class, userDetails);
 
         LoginUser loginUser = (LoginUser) userDetails;
-        assertEquals(testUser.getId(), loginUser.getId());
-        assertEquals(testUser.getEmail(), loginUser.getUsername());
-        assertEquals(testUser.getPasswordHash(), loginUser.getPassword());
+        assertEquals(1L, loginUser.getId());
+        assertEquals(email, loginUser.getUsername());
+        assertEquals("hashedPassword123", loginUser.getPassword());
 
         // Check authorities
         assertNotNull(loginUser.getAuthorities());
@@ -91,23 +83,28 @@ class JpaUserDetailsServiceTest {
         when(user2.getEmail()).thenReturn(email2);
         when(user2.getPasswordHash()).thenReturn("hash2");
 
+        // When & Then - Test each separately to avoid unnecessary stubbing
         when(userRepository.findByEmail(email1)).thenReturn(Optional.of(user1));
-        when(userRepository.findByEmail(email2)).thenReturn(Optional.of(user2));
-
-        // When
         UserDetails userDetails1 = jpaUserDetailsService.loadUserByUsername(email1);
-        UserDetails userDetails2 = jpaUserDetailsService.loadUserByUsername(email2);
-
-        // Then
-        assertNotEquals(((LoginUser) userDetails1).getId(), ((LoginUser) userDetails2).getId());
         assertEquals(email1, userDetails1.getUsername());
+        assertEquals(1L, ((LoginUser) userDetails1).getId());
+
+        // Reset and test second user
+        reset(userRepository);
+        when(userRepository.findByEmail(email2)).thenReturn(Optional.of(user2));
+        UserDetails userDetails2 = jpaUserDetailsService.loadUserByUsername(email2);
         assertEquals(email2, userDetails2.getUsername());
+        assertEquals(2L, ((LoginUser) userDetails2).getId());
     }
 
     @Test
     void testUserDetailsProperties() {
         // Given
         String email = "test@example.com";
+        User testUser = mock(User.class);
+        when(testUser.getId()).thenReturn(1L);
+        when(testUser.getEmail()).thenReturn(email);
+        when(testUser.getPasswordHash()).thenReturn("hashedPassword123");
         when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
 
         // When
