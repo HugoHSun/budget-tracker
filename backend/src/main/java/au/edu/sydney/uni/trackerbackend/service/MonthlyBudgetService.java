@@ -91,7 +91,8 @@ public class MonthlyBudgetService {
             c.getId(),
             c.getName(),
             c.getIcon(),
-            c.getUser() == null
+            c.getUser() == null,
+            c.isActive()
         );
     }
 
