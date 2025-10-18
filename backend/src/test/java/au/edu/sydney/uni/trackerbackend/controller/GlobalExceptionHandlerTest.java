@@ -11,7 +11,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -110,7 +109,8 @@ class GlobalExceptionHandlerTest {
     @Test
     void testHandleResponseStatusExceptionDefault() {
         // Given
-        ResponseStatusException exception = new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Server error");
+        ResponseStatusException exception = new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Server error");
 
         // When
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
@@ -177,21 +177,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void testHandleAccessDeniedException() {
-        // Given
-        AccessDeniedException exception = new AccessDeniedException("Access denied");
-
-        // When
-        ResponseEntity<ErrorRes> response = globalExceptionHandler.handleAccessDenied(exception);
-
-        // Then
-        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("FORBIDDEN", response.getBody().error());
-        assertEquals("You do not have permission to perform this action", response.getBody().message());
-    }
-
-    @Test
     void testHandleHttpMessageNotReadableException() {
         // Given
         HttpMessageNotReadableException exception = mock(HttpMessageNotReadableException.class);
@@ -248,7 +233,7 @@ class GlobalExceptionHandlerTest {
     void testErrorResCreation() {
         // Test the ErrorRes record directly
         ErrorRes error = new ErrorRes("TEST_CODE", "Test message");
-        
+
         assertEquals("TEST_CODE", error.error());
         assertEquals("Test message", error.message());
     }

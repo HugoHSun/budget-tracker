@@ -374,4 +374,5 @@ class TransactionControllerTest {
 
                 verify(transactionService, never()).deleteTransaction(anyLong(), anyLong());
         }
+
 }

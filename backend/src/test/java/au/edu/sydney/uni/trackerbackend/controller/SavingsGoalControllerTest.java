@@ -516,4 +516,17 @@ class SavingsGoalControllerTest {
 
                 verify(savingsGoalService, never()).deleteSavingsGoal(anyLong(), anyLong());
         }
+
+        @Test
+        @WithMockUser
+        void testCreateSavingsGoalWithInvalidData() throws Exception {
+                // Given
+                String invalidGoal = "";
+
+                // When & Then
+                mockMvc.perform(post("/api/goals")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(invalidGoal)))
+                                .andExpect(status().isBadRequest());
+        }
 }

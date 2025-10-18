@@ -38,348 +38,349 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(AuthController.class)
 @TestPropertySource(properties = {
-        "backend.auth.refresh-cookie.secure=false"
+                "backend.auth.refresh-cookie.secure=false"
 })
 class AuthControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+        @Autowired
+        private ObjectMapper objectMapper;
 
-    @MockitoBean
-    private UserRepository userRepository;
+        @MockitoBean
+        private UserRepository userRepository;
 
-    @MockitoBean
-    private PasswordEncoder passwordEncoder;
+        @MockitoBean
+        private PasswordEncoder passwordEncoder;
 
-    @MockitoBean
-    private AuthenticationManager authenticationManager;
+        @MockitoBean
+        private AuthenticationManager authenticationManager;
 
-    @MockitoBean
-    private JwtService jwtService;
+        @MockitoBean
+        private JwtService jwtService;
 
-    private User testUser;
-    private LoginUser loginUser;
+        private User testUser;
+        private LoginUser loginUser;
 
-    @BeforeEach
-    void setUp() {
-        testUser = new User();
-        testUser.setEmail("test@example.com");
-        testUser.setFirstName("John");
-        testUser.setLastName("Doe");
-        testUser.setPasswordHash("hashedPassword");
+        @BeforeEach
+        void setUp() {
+                testUser = new User();
+                testUser.setEmail("test@example.com");
+                testUser.setFirstName("John");
+                testUser.setLastName("Doe");
+                testUser.setPasswordHash("hashedPassword");
 
-        // Use reflection to set ID since there's no setter
-        try {
-            var field = testUser.getClass().getSuperclass().getDeclaredField("id");
-            field.setAccessible(true);
-            field.set(testUser, 1L);
-        } catch (Exception e) {
-            // Handle reflection error
+                // Use reflection to set ID since there's no setter
+                try {
+                        var field = testUser.getClass().getSuperclass().getDeclaredField("id");
+                        field.setAccessible(true);
+                        field.set(testUser, 1L);
+                } catch (Exception e) {
+                        // Handle reflection error
+                }
+
+                Collection<GrantedAuthority> authorities = Set.of(new SimpleGrantedAuthority("ROLE_USER"));
+                loginUser = new LoginUser(1L, "test@example.com", "hashedPassword", authorities);
         }
 
-        Collection<GrantedAuthority> authorities = Set.of(new SimpleGrantedAuthority("ROLE_USER"));
-        loginUser = new LoginUser(1L, "test@example.com", "hashedPassword", authorities);
-    }
+        @Test
+        void testRegisterSuccess() throws Exception {
+                // Given
+                RegisterReq registerReq = new RegisterReq(
+                                "newuser@example.com",
+                                "John",
+                                "Doe",
+                                "password123");
 
-    @Test
-    void testRegisterSuccess() throws Exception {
-        // Given
-        RegisterReq registerReq = new RegisterReq(
-                "newuser@example.com",
-                "John",
-                "Doe",
-                "password123");
+                User newUser = new User();
+                newUser.setEmail("newuser@example.com");
+                newUser.setFirstName("John");
+                newUser.setLastName("Doe");
+                newUser.setPasswordHash("hashedPassword");
 
-        User newUser = new User();
-        newUser.setEmail("newuser@example.com");
-        newUser.setFirstName("John");
-        newUser.setLastName("Doe");
-        newUser.setPasswordHash("hashedPassword");
+                // Set ID via reflection
+                try {
+                        var field = newUser.getClass().getSuperclass().getDeclaredField("id");
+                        field.setAccessible(true);
+                        field.set(newUser, 2L);
+                } catch (Exception e) {
+                        // Handle reflection error
+                }
 
-        // Set ID via reflection
-        try {
-            var field = newUser.getClass().getSuperclass().getDeclaredField("id");
-            field.setAccessible(true);
-            field.set(newUser, 2L);
-        } catch (Exception e) {
-            // Handle reflection error
+                when(userRepository.existsByEmail(anyString())).thenReturn(false);
+                when(passwordEncoder.encode(anyString())).thenReturn("hashedPassword");
+                when(userRepository.save(any(User.class))).thenReturn(newUser);
+
+                // When & Then
+                mockMvc.perform(post("/api/auth/register")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(registerReq)))
+                                .andExpect(status().isCreated())
+                                .andExpect(header().string("Location", "/api/auth/me"))
+                                .andExpect(jsonPath("$.user.email").value("newuser@example.com"))
+                                .andExpect(jsonPath("$.user.firstName").value("John"))
+                                .andExpect(jsonPath("$.user.lastName").value("Doe"))
+                                .andExpect(jsonPath("$.user.name").value("John Doe"));
+
+                verify(userRepository).existsByEmail("newuser@example.com");
+                verify(passwordEncoder).encode("password123");
+                verify(userRepository).save(any(User.class));
         }
 
-        when(userRepository.existsByEmail(anyString())).thenReturn(false);
-        when(passwordEncoder.encode(anyString())).thenReturn("hashedPassword");
-        when(userRepository.save(any(User.class))).thenReturn(newUser);
+        @Test
+        void testRegisterEmailAlreadyExists() throws Exception {
+                // Given
+                RegisterReq registerReq = new RegisterReq(
+                                "existing@example.com",
+                                "John",
+                                "Doe",
+                                "password123");
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/register")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(registerReq)))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/auth/me"))
-                .andExpect(jsonPath("$.user.email").value("newuser@example.com"))
-                .andExpect(jsonPath("$.user.firstName").value("John"))
-                .andExpect(jsonPath("$.user.lastName").value("Doe"))
-                .andExpect(jsonPath("$.user.name").value("John Doe"));
+                when(userRepository.existsByEmail(anyString())).thenReturn(true);
 
-        verify(userRepository).existsByEmail("newuser@example.com");
-        verify(passwordEncoder).encode("password123");
-        verify(userRepository).save(any(User.class));
-    }
+                // When & Then
+                mockMvc.perform(post("/api/auth/register")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(registerReq)))
+                                .andExpect(status().isConflict())
+                                .andExpect(jsonPath("$.code").value("CONFLICT"))
+                                .andExpect(jsonPath("$.message").value("Email already registered"));
 
-    @Test
-    void testRegisterEmailAlreadyExists() throws Exception {
-        // Given
-        RegisterReq registerReq = new RegisterReq(
-                "existing@example.com",
-                "John",
-                "Doe",
-                "password123");
+                verify(userRepository).existsByEmail("existing@example.com");
+                verify(userRepository, never()).save(any(User.class));
+        }
 
-        when(userRepository.existsByEmail(anyString())).thenReturn(true);
+        @Test
+        void testRegisterValidationError() throws Exception {
+                // Given - invalid email and short password
+                RegisterReq registerReq = new RegisterReq(
+                                "invalid-email",
+                                "",
+                                "Doe",
+                                "123");
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/register")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(registerReq)))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("CONFLICT"))
-                .andExpect(jsonPath("$.message").value("Email already registered"));
+                // When & Then
+                mockMvc.perform(post("/api/auth/register")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(registerReq)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
-        verify(userRepository).existsByEmail("existing@example.com");
-        verify(userRepository, never()).save(any(User.class));
-    }
+                verify(userRepository, never()).existsByEmail(anyString());
+                verify(userRepository, never()).save(any(User.class));
+        }
 
-    @Test
-    void testRegisterValidationError() throws Exception {
-        // Given - invalid email and short password
-        RegisterReq registerReq = new RegisterReq(
-                "invalid-email",
-                "",
-                "Doe",
-                "123");
+        @Test
+        void testLoginSuccess() throws Exception {
+                // Given
+                LoginReq loginReq = new LoginReq("test@example.com", "password123");
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/register")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(registerReq)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+                Authentication authentication = mock(Authentication.class);
+                when(authentication.getPrincipal()).thenReturn(loginUser);
 
-        verify(userRepository, never()).existsByEmail(anyString());
-        verify(userRepository, never()).save(any(User.class));
-    }
+                when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                                .thenReturn(authentication);
+                when(jwtService.generateAccessToken(anyLong(), anySet())).thenReturn("access-token");
+                when(jwtService.generateRefreshToken(anyLong())).thenReturn("refresh-token");
+                when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
-    @Test
-    void testLoginSuccess() throws Exception {
-        // Given
-        LoginReq loginReq = new LoginReq("test@example.com", "password123");
+                // When & Then
+                mockMvc.perform(post("/api/auth/login")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(loginReq)))
+                                .andExpect(status().isOk())
+                                .andExpect(header().exists("Set-Cookie"))
+                                .andExpect(jsonPath("$.accessToken").value("access-token"))
+                                .andExpect(jsonPath("$.user.email").value("test@example.com"))
+                                .andExpect(jsonPath("$.user.firstName").value("John"))
+                                .andExpect(jsonPath("$.user.lastName").value("Doe"))
+                                .andExpect(jsonPath("$.user.name").value("John Doe"));
 
-        Authentication authentication = mock(Authentication.class);
-        when(authentication.getPrincipal()).thenReturn(loginUser);
+                verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+                verify(jwtService).generateAccessToken(1L, Set.of("USER"));
+                verify(jwtService).generateRefreshToken(1L);
+                verify(userRepository).findById(1L);
+        }
 
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenReturn(authentication);
-        when(jwtService.generateAccessToken(anyLong(), anySet())).thenReturn("access-token");
-        when(jwtService.generateRefreshToken(anyLong())).thenReturn("refresh-token");
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        @Test
+        void testLoginInvalidCredentials() throws Exception {
+                // Given
+                LoginReq loginReq = new LoginReq("test@example.com", "wrongpassword");
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/login")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(loginReq)))
-                .andExpect(status().isOk())
-                .andExpect(header().exists("Set-Cookie"))
-                .andExpect(jsonPath("$.accessToken").value("access-token"))
-                .andExpect(jsonPath("$.user.email").value("test@example.com"))
-                .andExpect(jsonPath("$.user.firstName").value("John"))
-                .andExpect(jsonPath("$.user.lastName").value("Doe"))
-                .andExpect(jsonPath("$.user.name").value("John Doe"));
+                when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                                .thenThrow(new BadCredentialsException("Bad credentials"));
 
-        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
-        verify(jwtService).generateAccessToken(1L, Set.of("USER"));
-        verify(jwtService).generateRefreshToken(1L);
-        verify(userRepository).findById(1L);
-    }
+                // When & Then
+                mockMvc.perform(post("/api/auth/login")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(loginReq)))
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+                                .andExpect(jsonPath("$.message").value("Email or password is incorrect"));
 
-    @Test
-    void testLoginInvalidCredentials() throws Exception {
-        // Given
-        LoginReq loginReq = new LoginReq("test@example.com", "wrongpassword");
+                verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+                verify(jwtService, never()).generateAccessToken(anyLong(), anySet());
+                verify(userRepository, never()).findById(anyLong());
+        }
 
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenThrow(new BadCredentialsException("Bad credentials"));
+        @Test
+        void testLoginUserNotFoundAfterAuth() throws Exception {
+                // Given
+                LoginReq loginReq = new LoginReq("test@example.com", "password123");
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/login")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(loginReq)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
-                .andExpect(jsonPath("$.message").value("Email or password is incorrect"));
+                Authentication authentication = mock(Authentication.class);
+                when(authentication.getPrincipal()).thenReturn(loginUser);
 
-        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
-        verify(jwtService, never()).generateAccessToken(anyLong(), anySet());
-        verify(userRepository, never()).findById(anyLong());
-    }
+                when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                                .thenReturn(authentication);
+                when(jwtService.generateAccessToken(anyLong(), anySet())).thenReturn("access-token");
+                when(jwtService.generateRefreshToken(anyLong())).thenReturn("refresh-token");
+                when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-    @Test
-    void testLoginUserNotFoundAfterAuth() throws Exception {
-        // Given
-        LoginReq loginReq = new LoginReq("test@example.com", "password123");
+                // When & Then
+                mockMvc.perform(post("/api/auth/login")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(loginReq)))
+                                .andExpect(status().isUnauthorized());
 
-        Authentication authentication = mock(Authentication.class);
-        when(authentication.getPrincipal()).thenReturn(loginUser);
+                verify(userRepository).findById(1L);
+        }
 
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenReturn(authentication);
-        when(jwtService.generateAccessToken(anyLong(), anySet())).thenReturn("access-token");
-        when(jwtService.generateRefreshToken(anyLong())).thenReturn("refresh-token");
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
+        @Test
+        void testRefreshTokenSuccess() throws Exception {
+                // Given
+                String refreshToken = "valid-refresh-token";
+                when(jwtService.validateRefresh(refreshToken)).thenReturn(true);
+                when(jwtService.extractUserId(refreshToken)).thenReturn(1L);
+                when(jwtService.generateRefreshToken(1L)).thenReturn("new-refresh-token");
+                when(jwtService.generateAccessToken(1L, Set.of("USER"))).thenReturn("new-access-token");
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/login")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(loginReq)))
-                .andExpect(status().isUnauthorized());
+                // When & Then
+                mockMvc.perform(post("/api/auth/refresh")
+                                .with(csrf())
+                                .cookie(new jakarta.servlet.http.Cookie("rt", refreshToken)))
+                                .andExpect(status().isOk())
+                                .andExpect(header().exists("Set-Cookie"))
+                                .andExpect(jsonPath("$.accessToken").value("new-access-token"));
 
-        verify(userRepository).findById(1L);
-    }
+                verify(jwtService).validateRefresh(refreshToken);
+                verify(jwtService).extractUserId(refreshToken);
+                verify(jwtService).generateRefreshToken(1L);
+                verify(jwtService).generateAccessToken(1L, Set.of("USER"));
+        }
 
-    @Test
-    void testRefreshTokenSuccess() throws Exception {
-        // Given
-        String refreshToken = "valid-refresh-token";
-        when(jwtService.validateRefresh(refreshToken)).thenReturn(true);
-        when(jwtService.extractUserId(refreshToken)).thenReturn(1L);
-        when(jwtService.generateRefreshToken(1L)).thenReturn("new-refresh-token");
-        when(jwtService.generateAccessToken(1L, Set.of("USER"))).thenReturn("new-access-token");
+        @Test
+        void testRefreshTokenMissing() throws Exception {
+                // When & Then
+                mockMvc.perform(post("/api/auth/refresh")
+                                .with(csrf()))
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.code").value("TOKEN_INVALID_OR_EXPIRED"))
+                                .andExpect(jsonPath("$.message").value("Refresh token invalid or expired"));
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/refresh")
-                .with(csrf())
-                .cookie(new jakarta.servlet.http.Cookie("rt", refreshToken)))
-                .andExpect(status().isOk())
-                .andExpect(header().exists("Set-Cookie"))
-                .andExpect(jsonPath("$.accessToken").value("new-access-token"));
+                verify(jwtService, never()).validateRefresh(anyString());
+        }
 
-        verify(jwtService).validateRefresh(refreshToken);
-        verify(jwtService).extractUserId(refreshToken);
-        verify(jwtService).generateRefreshToken(1L);
-        verify(jwtService).generateAccessToken(1L, Set.of("USER"));
-    }
+        @Test
+        void testRefreshTokenInvalid() throws Exception {
+                // Given
+                String invalidToken = "invalid-refresh-token";
+                when(jwtService.validateRefresh(invalidToken)).thenReturn(false);
 
-    @Test
-    void testRefreshTokenMissing() throws Exception {
-        // When & Then
-        mockMvc.perform(post("/api/auth/refresh")
-                .with(csrf()))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("TOKEN_INVALID_OR_EXPIRED"))
-                .andExpect(jsonPath("$.message").value("Refresh token invalid or expired"));
+                // When & Then
+                mockMvc.perform(post("/api/auth/refresh")
+                                .with(csrf())
+                                .cookie(new jakarta.servlet.http.Cookie("rt", invalidToken)))
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.code").value("TOKEN_INVALID_OR_EXPIRED"))
+                                .andExpect(jsonPath("$.message").value("Refresh token invalid or expired"));
 
-        verify(jwtService, never()).validateRefresh(anyString());
-    }
+                verify(jwtService).validateRefresh(invalidToken);
+                verify(jwtService, never()).extractUserId(anyString());
+        }
 
-    @Test
-    void testRefreshTokenInvalid() throws Exception {
-        // Given
-        String invalidToken = "invalid-refresh-token";
-        when(jwtService.validateRefresh(invalidToken)).thenReturn(false);
+        @Test
+        @WithMockUser
+        void testGetMeSuccess() throws Exception {
+                // Given
+                AuthUser authUser = new AuthUser(1L, Set.of("USER"));
+                when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/refresh")
-                .with(csrf())
-                .cookie(new jakarta.servlet.http.Cookie("rt", invalidToken)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("TOKEN_INVALID_OR_EXPIRED"))
-                .andExpect(jsonPath("$.message").value("Refresh token invalid or expired"));
+                // When & Then
+                mockMvc.perform(get("/api/auth/me")
+                                .with(authentication(new UsernamePasswordAuthenticationToken(authUser, null,
+                                                Set.of(new SimpleGrantedAuthority("ROLE_USER"))))))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(1))
+                                .andExpect(jsonPath("$.email").value("test@example.com"))
+                                .andExpect(jsonPath("$.firstName").value("John"))
+                                .andExpect(jsonPath("$.lastName").value("Doe"))
+                                .andExpect(jsonPath("$.name").value("John Doe"))
+                                .andExpect(jsonPath("$.roles[0]").value("USER"));
 
-        verify(jwtService).validateRefresh(invalidToken);
-        verify(jwtService, never()).extractUserId(anyString());
-    }
+                verify(userRepository).findById(1L);
+        }
 
-    @Test
-    @WithMockUser
-    void testGetMeSuccess() throws Exception {
-        // Given
-        AuthUser authUser = new AuthUser(1L, Set.of("USER"));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        @Test
+        @WithMockUser
+        void testGetMeUserNotFound() throws Exception {
+                // Given
+                AuthUser authUser = new AuthUser(999L, Set.of("USER"));
+                when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-        // When & Then
-        mockMvc.perform(get("/api/auth/me")
-                .with(authentication(new UsernamePasswordAuthenticationToken(authUser, null,
-                        Set.of(new SimpleGrantedAuthority("ROLE_USER"))))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.email").value("test@example.com"))
-                .andExpect(jsonPath("$.firstName").value("John"))
-                .andExpect(jsonPath("$.lastName").value("Doe"))
-                .andExpect(jsonPath("$.name").value("John Doe"))
-                .andExpect(jsonPath("$.roles[0]").value("USER"));
+                // When & Then
+                mockMvc.perform(get("/api/auth/me")
+                                .with(authentication(new UsernamePasswordAuthenticationToken(authUser, null,
+                                                Set.of(new SimpleGrantedAuthority("ROLE_USER"))))))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
-        verify(userRepository).findById(1L);
-    }
+                verify(userRepository).findById(999L);
+        }
 
-    @Test
-    @WithMockUser
-    void testGetMeUserNotFound() throws Exception {
-        // Given
-        AuthUser authUser = new AuthUser(999L, Set.of("USER"));
-        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+        @Test
+        void testLoginValidationError() throws Exception {
+                // Given - invalid login request
+                LoginReq loginReq = new LoginReq("", ""); // Empty fields
 
-        // When & Then
-        mockMvc.perform(get("/api/auth/me")
-                .with(authentication(new UsernamePasswordAuthenticationToken(authUser, null,
-                        Set.of(new SimpleGrantedAuthority("ROLE_USER"))))))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                // When & Then
+                mockMvc.perform(post("/api/auth/login")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(loginReq)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
-        verify(userRepository).findById(999L);
-    }
+                verify(authenticationManager, never()).authenticate(any());
+        }
 
-    @Test
-    void testLoginValidationError() throws Exception {
-        // Given - invalid login request
-        LoginReq loginReq = new LoginReq("", ""); // Empty fields
+        @Test
+        void testRegisterMalformedJson() throws Exception {
+                // When & Then
+                mockMvc.perform(post("/api/auth/register")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{invalid json"))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.code").value("MALFORMED_JSON"));
 
-        // When & Then
-        mockMvc.perform(post("/api/auth/login")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(loginReq)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+                verify(userRepository, never()).existsByEmail(anyString());
+        }
 
-        verify(authenticationManager, never()).authenticate(any());
-    }
+        @Test
+        void testGetMeWithoutAuthentication() throws Exception {
+                // When & Then
+                mockMvc.perform(get("/api/auth/me"))
+                                .andExpect(status().isUnauthorized());
 
-    @Test
-    void testRegisterMalformedJson() throws Exception {
-        // When & Then
-        mockMvc.perform(post("/api/auth/register")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{invalid json"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("MALFORMED_JSON"));
+                verify(userRepository, never()).findById(anyLong());
+        }
 
-        verify(userRepository, never()).existsByEmail(anyString());
-    }
-
-    @Test
-    void testGetMeWithoutAuthentication() throws Exception {
-        // When & Then
-        mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isUnauthorized());
-
-        verify(userRepository, never()).findById(anyLong());
-    }
 }

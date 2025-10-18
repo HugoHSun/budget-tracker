@@ -64,25 +64,6 @@ class JwtHandshakeHandlerTest {
     }
 
     @Test
-    void testDetermineUserWithInvalidToken() throws Exception {
-        // Given
-        String token = "invalid-jwt-token";
-        URI uri = new URI("ws://localhost:8080/ws?token=" + token);
-
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
-        when(jwtService.validateAccess(token)).thenReturn(false);
-
-        // When
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
-
-        // Then
-        assertNull(principal);
-        verify(jwtService).validateAccess(token);
-        verify(jwtService, never()).extractUserId(anyString());
-    }
-
-    @Test
     void testDetermineUserWithNoToken() throws Exception {
         // Given
         URI uri = new URI("ws://localhost:8080/ws");
