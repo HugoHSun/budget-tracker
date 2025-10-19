@@ -10,13 +10,13 @@ export default function IconAndNameFields({form}) {
     setEmojiPickerOpen(false);
   }
   return (
-  <Row gutter={16} align="bottom">
+  <Row gutter={16}>
     <Col span={6} >
       <Form.Item
         name="icon"
         label="Icon"
-        rules={[{ required: true, message: "Please choose an icon" }]}
-        style={{ marginBottom: 0 }}
+        rules={[{ required: true, message: "Icon Needed" }]}
+        style={{ marginBottom: 20 }}
       >
         <Input placeholder="icon" readOnly />
       </Form.Item>
@@ -36,7 +36,7 @@ export default function IconAndNameFields({form}) {
         open={emojiPickerOpen}
         onOpenChange={(open) => setEmojiPickerOpen(open)} // toggle when clicked
       >
-        <SmileOutlined style={{ fontSize: 24, cursor: "pointer", marginLeft: 0 }} />
+        <SmileOutlined className="icon-picker" />
       </Popover>
     </Col>
 
@@ -48,7 +48,7 @@ export default function IconAndNameFields({form}) {
           { required: true, message: "Please enter new name" },
           { max: 20, message: "Name cannot exceed 20 characters" },
         ]}
-        style={{ marginLeft: 20, marginBottom: 0}}
+        style={{ marginLeft: 20, marginBottom: 20}}
       >
         <Input placeholder="Enter category name" />
       </Form.Item>

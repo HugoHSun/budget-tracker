@@ -76,14 +76,14 @@ public class CategoryController {
     }
 
     /**
-     * Deactivate (soft-delete) a category.
+     * Toggle a category's active status.
      * - No request body
      * - Returns: 204 No Content (idempotent; preset/ownership guarded in service)
      */
     @Operation(summary = "Deactivate a category (soft delete)")
     @ApiResponse(responseCode = "204", description = "No Content")
     @PutMapping("/toggle/{id}")
-    public ResponseEntity<Void> deactivate(
+    public ResponseEntity<Void> toggleActiveStatus(
         @AuthenticationPrincipal(expression = "id") Long userId,
         @PathVariable Long id,
         @RequestBody boolean activate
@@ -108,7 +108,7 @@ public class CategoryController {
         CategoryRes updated = service.update(userId, id, req.name(), req.icon());
         var location = "/api/categories/" + updated.id();
         return ResponseEntity
-            .status(HttpStatus.CREATED)
+            .status(HttpStatus.OK)
             .header(HttpHeaders.LOCATION, location)
             .body(updated);
     }

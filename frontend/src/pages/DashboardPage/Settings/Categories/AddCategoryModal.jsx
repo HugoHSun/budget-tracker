@@ -3,8 +3,6 @@ import CategoryService from "@/api/CategoryService.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { categoriesKey } from "@/queries/useCategoriesQuery.js";
 import { useState } from "react";
-import EmojiPicker from "emoji-picker-react";
-import {SmileOutlined} from "@ant-design/icons";
 import IconAndNameFields from "@/pages/DashboardPage/Settings/Categories/IconAndNameFields.jsx";
 
 export default function AddCategoryModal({ open, onClose }) {
@@ -44,7 +42,10 @@ export default function AddCategoryModal({ open, onClose }) {
       title="➕ Add New Category"
       open={open}
       onOk={handleSubmit}
-      onCancel={onClose}
+      onCancel={() =>
+        {onClose();
+        form.resetFields()}
+      }
       confirmLoading={loading}
       okText="Add"
     >

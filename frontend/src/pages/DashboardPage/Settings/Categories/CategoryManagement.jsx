@@ -1,5 +1,5 @@
 import { Button, Row, Col, Spin, Popconfirm, message, Tooltip, Modal } from "antd";
-import { PlusOutlined, EditOutlined, CloseOutlined, InboxOutlined, ReloadOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, InboxOutlined, ReloadOutlined } from '@ant-design/icons';
 import AddCategoryModal from "@/pages/DashboardPage/Settings/Categories/AddCategoryModal.jsx";
 import EditCategoryModal from "@/pages/DashboardPage/Settings/Categories/EditCategoryModal.jsx";
 import CategoryService from "@/api/CategoryService.js";
@@ -10,11 +10,14 @@ import { useQueryClient } from "@tanstack/react-query";
 
 export default function CategoryManagement() {
   const { data: categories, isLoading, isError } = useCategoriesQuery(true);
-  const userCategoriesActive = categories?.filter(
-    (cat) => !cat.preset && cat.isActive
+  const userCustomCategories = categories?.filter(
+    (cat) => !cat.preset
+  )
+  const userCategoriesActive = userCustomCategories?.filter(
+    (cat) => cat.isActive
   );
-  const userCategoriesDeactivated = categories?.filter(
-    (cat) => !cat.preset && !cat.isActive
+  const userCategoriesDeactivated = userCustomCategories?.filter(
+    (cat) => !cat.isActive
   );
 
   const [isCategoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -167,7 +170,7 @@ export default function CategoryManagement() {
       <EditCategoryModal
         open={isEditCatModalOpen}
         onClose={() => setEditCatModalOpen(false)}
-        categories={categories}
+        categories={userCustomCategories}
       />
 
     </div>

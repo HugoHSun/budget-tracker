@@ -1,6 +1,4 @@
-import { Modal, Form, Input, Select, Tabs, Row, Col, Button, Popover, message } from "antd";
-import { SmileOutlined } from "@ant-design/icons";
-import EmojiPicker from 'emoji-picker-react';
+import { Modal, Form, Select, Tabs, message } from "antd";
 import { useState } from "react";
 import CategoryService from "@/api/CategoryService.js";
 import { useQueryClient } from "@tanstack/react-query";
