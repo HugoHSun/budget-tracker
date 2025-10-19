@@ -67,7 +67,7 @@ export default function CategoryManagement() {
       </Row>
       <Row className="categories-wrapper">
         <Col>
-          <h4>Active Categories: </h4>
+          <h3 className="active-cat-text">❇️Active Categories: </h3>
         </Col>
         {/* List of user custom categories (actives) */}
         {userCategoriesActive && userCategoriesActive.length > 0 ? (userCategoriesActive.map((category) => (
@@ -110,7 +110,7 @@ export default function CategoryManagement() {
       <Row className="categories-wrapper">
         {/* List of deactivated categories */}
         <Col>
-          <h4>Archived Categories:</h4>
+          <h3 className="archived-cat-text">📙Archived Categories:</h3>
         </Col>
         {/* List of user custom categories (archives) */}
         {userCategoriesDeactivated && userCategoriesDeactivated.length > 0 ? (userCategoriesDeactivated.map((category) => (

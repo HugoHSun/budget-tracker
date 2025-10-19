@@ -37,6 +37,14 @@
   padding-left: 4px; /* optional subtle indent */
 }
 
+.active-cat-text{
+  color: darkcyan;
+}
+
+.archived-cat-text{
+  color: lightsalmon;
+}
+
 .category-card {
   display: flex;
   justify-content: center;

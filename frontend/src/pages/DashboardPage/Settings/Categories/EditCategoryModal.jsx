@@ -6,6 +6,7 @@ import CategoryService from "@/api/CategoryService.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { categoriesKey } from "@/queries/useCategoriesQuery.js";
 import { transactionsKey} from "@/queries/useTransactionsQuery.js";
+import IconAndNameFields from "@/pages/DashboardPage/Settings/Categories/IconAndNameFields.jsx";
 
 export default function EditCategoryModal({ open, onClose, categories }) {
   const [form] = Form.useForm();
@@ -13,7 +14,6 @@ export default function EditCategoryModal({ open, onClose, categories }) {
   const [loading, setLoading] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
-  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
 
   // filter tabs in the modal based on active status
   const filteredCategories = categories?.filter((cat) =>
@@ -56,11 +56,6 @@ export default function EditCategoryModal({ open, onClose, categories }) {
       setLoading(false);
     }
   };
-
-  const handleIconSelect = (icon) => {
-    form.setFieldValue("icon", icon);
-    setEmojiPickerOpen(false);
-  }
 
   return (
     <Modal
@@ -109,50 +104,10 @@ export default function EditCategoryModal({ open, onClose, categories }) {
           </Select>
         </Form.Item>
 
-        <Row gutter={16} align="bottom">
-          <Col span={6} >
-            <Form.Item
-              name="icon"
-              label="Icon"
-              rules={[{ required: true, message: "Please choose an icon" }]}
-              style={{ marginBottom: 0 }}
-            >
-              <Input placeholder="Pick an icon" readOnly />
-            </Form.Item>
-          </Col>
-
-          <Col>
-            <Popover
-              content={
-                <EmojiPicker
-                  onEmojiClick={(emoji)=>handleIconSelect(emoji.emoji)}
-                  lazyLoadEmojis
-                  width={300}
-                  height={350}
-                />
-              }
-              trigger="click"
-              open={emojiPickerOpen}
-              onOpenChange={(open) => setEmojiPickerOpen(open)} // toggle when clicked
-            >
-              <SmileOutlined style={{ fontSize: 24, cursor: "pointer", marginLeft: 0 }} />
-            </Popover>
-          </Col>
-
-          <Col span={16}>
-            <Form.Item
-              name="name"
-              label="Name"
-              rules={[
-                { required: true, message: "Please enter new name" },
-                { max: 20, message: "Name cannot exceed 20 characters" },
-              ]}
-              style={{ marginLeft: 20, marginBottom: 0}}
-            >
-              <Input placeholder="Enter new category name" />
-            </Form.Item>
-          </Col>
-        </Row>
+        {/* Input fields for icon and name */}
+        <IconAndNameFields
+          form={form}
+        />
 
       </Form>
     </Modal>

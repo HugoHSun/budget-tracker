@@ -79,7 +79,12 @@ export default function ExpenseManagement() {
 							key: "amount",
 							render: (value) => `$${value}`
 						},
-						{ title: "Category", dataIndex: "category", key: "category", render: (c) => c.name },
+						{ title: "Category", dataIndex: "category", key: "category", render: (c) => (
+                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 18 }}>{c.icon}</span>
+                  <span>{c.name}</span>
+                </span>),
+            },
 						{ title: "Date", dataIndex: "date", key: "date" },
 						{ title: "Notes", dataIndex: "note", key: "note" },
 						{ title: '',
