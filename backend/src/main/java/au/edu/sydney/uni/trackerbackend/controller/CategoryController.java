@@ -14,7 +14,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @RequiredArgsConstructor
 @RestController
@@ -109,5 +111,17 @@ public class CategoryController {
             .status(HttpStatus.CREATED)
             .header(HttpHeaders.LOCATION, location)
             .body(updated);
+    }
+
+    /**
+     * Check if the category is currently in any budget
+     */
+    @GetMapping("/{id}/check-used")
+    public ResponseEntity<Map<String, Boolean>> checkCategoryInUse(
+        @AuthenticationPrincipal(expression = "id") long userId,
+        @PathVariable Long id
+    ) {
+        boolean inUse = service.isCategoryUsedInCurrentMonthBudget(userId, id);
+        return ResponseEntity.ok(Collections.singletonMap("inUse", inUse));
     }
 }

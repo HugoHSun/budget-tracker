@@ -2,7 +2,9 @@ package au.edu.sydney.uni.trackerbackend.service;
 
 import au.edu.sydney.uni.trackerbackend.dto.CategoryRes;
 import au.edu.sydney.uni.trackerbackend.model.Category;
+import au.edu.sydney.uni.trackerbackend.model.MonthlyBudget;
 import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
+import au.edu.sydney.uni.trackerbackend.repository.MonthlyBudgetRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -11,12 +13,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.YearMonth;
+import java.util.Optional;
+
 @RequiredArgsConstructor
 @Service
 public class CategoryService {
 
     private final CategoryRepository repo;
     private final UserRepository userRepo;
+    private final MonthlyBudgetRepository budgetRepo;
 
     @Transactional
     public CategoryRes createOrReactivate(Long userId, String name, String icon) {
@@ -87,6 +93,14 @@ public class CategoryService {
 
         return toRes(res);
 
+    }
+
+    @Transactional
+    public boolean isCategoryUsedInCurrentMonthBudget(Long userId, Long categoryId) {
+        YearMonth yearMonth = YearMonth.now();
+        Optional<MonthlyBudget> existingBudget = budgetRepo.findByUserIdAndYearMonthAndCategoryId(userId, yearMonth, categoryId);
+
+        return existingBudget.isPresent();
     }
 
     private CategoryRes toRes(Category c) {

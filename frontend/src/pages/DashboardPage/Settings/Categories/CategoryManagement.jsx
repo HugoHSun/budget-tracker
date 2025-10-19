@@ -1,4 +1,4 @@
-import { Button, Row, Col, Spin, Popconfirm, message, Tooltip } from "antd";
+import { Button, Row, Col, Spin, Popconfirm, message, Tooltip, Modal } from "antd";
 import { PlusOutlined, EditOutlined, CloseOutlined, InboxOutlined, ReloadOutlined } from '@ant-design/icons';
 import AddCategoryModal from "@/pages/DashboardPage/Settings/Categories/AddCategoryModal.jsx";
 import EditCategoryModal from "@/pages/DashboardPage/Settings/Categories/EditCategoryModal.jsx";
@@ -26,11 +26,28 @@ export default function CategoryManagement() {
 
   const handleDelete = async (categoryId) => {
     try {
-      await CategoryService.toggleActiveStatus(categoryId, false);
-      message.success("Category deactivated successfully");
+      const inUse = await CategoryService.isCatInUse(categoryId);
 
-      // Refresh categories
-      queryClient.invalidateQueries({ queryKey: categoriesKey });
+      if (inUse) {
+        Modal.confirm({
+          title: "Category in Use",
+          content: "This category is used in this month's budget. Do you still want to proceed?",
+          onOk: async () => {
+            await CategoryService.toggleActiveStatus(categoryId, false);
+            message.success("Category deactivated successfully");
+            // Refresh categories
+            queryClient.invalidateQueries({ queryKey: categoriesKey });
+          },
+        });
+      } else {
+        await CategoryService.toggleActiveStatus(categoryId, false);
+        message.success("Category deactivated successfully");
+        // Refresh categories
+        queryClient.invalidateQueries({ queryKey: categoriesKey });
+      }
+
+
+
     } catch (error) {
       console.error("Failed to delete category:", error);
       message.error("Failed to delete category");

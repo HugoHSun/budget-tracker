@@ -28,6 +28,12 @@ class CategoryService {
     const { data } = await api.put<CategoryRes>(`/categories/${id}`, payload);
     return data;
   }
+
+  /** Check if category is being used by current monthly budget*/
+  async isCatInUse(id: ID): Promise<Map<String, Boolean>> {
+    const response = await api.get(`/categories/${id}/check-used`);
+    return response.data.inUse;
+  }
 }
 
 export default new CategoryService();
