@@ -9,7 +9,7 @@ import {
   SettingOutlined,
   DollarOutlined,
   AreaChartOutlined,
-  LogoutOutlined
+  LogoutOutlined,
 } from '@ant-design/icons';
 import { Button, Layout, Menu, theme } from 'antd';
 const { Header, Sider, Content } = Layout;
@@ -29,6 +29,7 @@ import {prefetchCategories} from "@/queries/useCategoriesQuery.js";
 import {prefetchTransactions} from "@/queries/useTransactionsQuery.js";
 import {prefetchSavingsGoals} from "@/queries/useSavingsGoalsQuery.js";
 import SpendingAnalysis from './SpendingAnalysis/SpendingAnalysis.jsx';
+import Notifications from './Notifications';
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -144,16 +145,18 @@ const Dashboard = () => {
           </div>
 
           {/* Right side: logout */}
-          <div style={{ marginRight: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", marginRight: 10 }}>
+            <Notifications />
             <Button
               type="text"
               icon={<LogoutOutlined />}
               onClick={handleLogout}
-              style={{ fontSize: "16px" }}
+              style={{ fontSize: "16px", marginLeft: 16 }}
             >
               Logout
             </Button>
           </div>
+
         </Header>
         <Content
           style={{

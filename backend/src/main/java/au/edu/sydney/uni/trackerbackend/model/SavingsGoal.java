@@ -15,6 +15,7 @@ import java.time.LocalDate;
 public class SavingsGoal extends BaseModel {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @Column(nullable = false, length = 120)
