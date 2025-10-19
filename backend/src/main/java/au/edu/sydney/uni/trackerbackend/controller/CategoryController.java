@@ -41,13 +41,13 @@ public class CategoryController {
             @AuthenticationPrincipal(expression = "id") long userId,
             @RequestParam(defaultValue = "false") boolean includeDisabled
         ){
-        List<CategoryRes> categories;    
+        List<CategoryRes> categories;
         if (includeDisabled) {
             categories = repo.findByUserIncludingDisabled(userId);
         } else {
             categories = repo.findVisibleActiveCategoryViews(userId);
         }
-        
+
         return ResponseEntity.ok(categories);
     }
 
@@ -80,12 +80,13 @@ public class CategoryController {
      */
     @Operation(summary = "Deactivate a category (soft delete)")
     @ApiResponse(responseCode = "204", description = "No Content")
-    @DeleteMapping("/{id}")
+    @PutMapping("/toggle/{id}")
     public ResponseEntity<Void> deactivate(
         @AuthenticationPrincipal(expression = "id") Long userId,
-        @PathVariable Long id
+        @PathVariable Long id,
+        @RequestBody boolean activate
     ) {
-        service.deactivate(userId, id);
+        service.toggleActiveStatus(userId, id, activate);
         return ResponseEntity.noContent().build();
     }
 

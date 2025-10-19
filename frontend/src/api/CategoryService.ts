@@ -10,6 +10,8 @@ class CategoryService {
     return data;
   }
 
+  /** Get the current user's archived categories */
+
   /** Create a category for the current user */
   async create(payload: CategoryCreateReq): Promise<CategoryRes> {
     const { data } = await api.post<CategoryRes>("/categories", payload);
@@ -17,8 +19,8 @@ class CategoryService {
   }
 
   /** Delete a category by id (id must belong to the current user) */
-  async remove(id: ID): Promise<void> {
-    await api.delete(`/categories/${id}`);
+  async toggleActiveStatus(id: ID, activate: boolean): Promise<void> {
+    await api.put(`/categories/toggle/${id}`, activate);
   }
 
   /** Update a category by id (id must belong to the current user */

@@ -1,5 +1,5 @@
-import { Button, Row, Col, Layout, Spin, Popconfirm, message } from "antd";
-import { PlusOutlined, EditOutlined, CloseOutlined } from '@ant-design/icons';
+import { Button, Row, Col, Spin, Popconfirm, message, Tooltip } from "antd";
+import { PlusOutlined, EditOutlined, CloseOutlined, InboxOutlined, ReloadOutlined } from '@ant-design/icons';
 import AddCategoryModal from "@/pages/DashboardPage/Settings/Categories/AddCategoryModal.jsx";
 import EditCategoryModal from "@/pages/DashboardPage/Settings/Categories/EditCategoryModal.jsx";
 import CategoryService from "@/api/CategoryService.js";
@@ -9,9 +9,12 @@ import {categoriesKey, useCategoriesQuery} from "@/queries/useCategoriesQuery.js
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function CategoryManagement() {
-  const { data: categories, isLoading, isError } = useCategoriesQuery(false);
-  const userCategories = categories?.filter(
-    (cat) => !cat.preset
+  const { data: categories, isLoading, isError } = useCategoriesQuery(true);
+  const userCategoriesActive = categories?.filter(
+    (cat) => !cat.preset && cat.isActive
+  );
+  const userCategoriesDeactivated = categories?.filter(
+    (cat) => !cat.preset && !cat.isActive
   );
 
   const [isCategoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -23,8 +26,8 @@ export default function CategoryManagement() {
 
   const handleDelete = async (categoryId) => {
     try {
-      await CategoryService.remove(categoryId);
-      message.success("Category deleted successfully");
+      await CategoryService.toggleActiveStatus(categoryId, false);
+      message.success("Category deactivated successfully");
 
       // Refresh categories
       queryClient.invalidateQueries({ queryKey: categoriesKey });
@@ -33,43 +36,60 @@ export default function CategoryManagement() {
       message.error("Failed to delete category");
     }
   };
+
+  const handleReactivate = async (categoryId) => {
+    try {
+      await CategoryService.toggleActiveStatus(categoryId, true);
+      message.success("Category reactivated successfully");
+
+      // Refresh categories
+      queryClient.invalidateQueries({ queryKey: categoriesKey });
+    } catch (error) {
+      console.error("Failed to reactivate category: ", error);
+      message.error("Failed to reactivate category");
+    }
+  }
   return (
     <div className="category-management-container">
       <Row>
         <Col>
           <h3 className="settings-session-heading">📑 My Categories
-            <Button
-              icon={<EditOutlined />}
-              type="text"
-              onClick={() => setEditCatModalOpen(true)}
-              className="category-edit-button"
-            />
-
+            <Tooltip title="Edit">
+              <Button
+                icon={<EditOutlined />}
+                type="text"
+                onClick={() => setEditCatModalOpen(true)}
+                className="category-edit-button"
+              />
+            </Tooltip>
           </h3>
         </Col>
       </Row>
-      <Row>
-
-        {/* List of user custom categories */}
-        {userCategories && userCategories.length > 0 ? (userCategories.map((category) => (
-          <Col key={category.id}>
-            <div className="category-card">
-              <span className="category-icon">{category.icon}</span>
-              <span className="category-name">{category.name}</span>
-              <Popconfirm
-                title="Delete Category"
-                description="Are you sure you want to delete this category?"
-                okText="Yes"
-                cancelText="No"
-                onConfirm={() => handleDelete(category.id)}
-              >
-                <CloseOutlined
-                  className="category-delete"
-                />
-              </Popconfirm>
-
-            </div>
-          </Col>
+      <Row className="categories-wrapper">
+        <Col>
+          <h4>Active Categories: </h4>
+        </Col>
+        {/* List of user custom categories (actives) */}
+        {userCategoriesActive && userCategoriesActive.length > 0 ? (userCategoriesActive.map((category) => (
+            <Col key={category.id}>
+              <div className="category-card">
+                <span className="category-icon">{category.icon}</span>
+                <span className="category-name">{category.name}</span>
+                <Popconfirm
+                  title="Archive This Category"
+                  description="Are you sure you want to deactivate this category?"
+                  okText="Yes"
+                  cancelText="No"
+                  onConfirm={() => handleDelete(category.id)}
+                >
+                  <Tooltip title="Deactivate">
+                    <InboxOutlined
+                      className="category-deactivate"
+                    />
+                  </Tooltip>
+                </Popconfirm>
+              </div>
+            </Col>
         ))) : (
           <div className="no-cat-text">
             <p>No custom categories yet.</p>
@@ -87,6 +107,37 @@ export default function CategoryManagement() {
         </Col>
       </Row>
 
+      <Row className="categories-wrapper">
+        {/* List of deactivated categories */}
+        <Col>
+          <h4>Archived Categories:</h4>
+        </Col>
+        {/* List of user custom categories (archives) */}
+        {userCategoriesDeactivated && userCategoriesDeactivated.length > 0 ? (userCategoriesDeactivated.map((category) => (
+          <Col key={category.id}>
+            <div className="category-card">
+              <span className="category-icon">{category.icon}</span>
+              <span className="category-name">{category.name}</span>
+              <Popconfirm
+                title="Reactivate Category"
+                description="Are you sure you want to reactivate this category?"
+                okText="Yes"
+                cancelText="No"
+                onConfirm={() => handleReactivate(category.id)}
+              >
+                <Tooltip title="Reactivate">
+                  <ReloadOutlined/>
+                </Tooltip>
+              </Popconfirm>
+            </div>
+          </Col>
+        ))) : (
+          <div className="no-cat-text">
+            <p>No archived categories.</p>
+          </div>
+        )}
+      </Row>
+
       {/* Add Cat Modal */}
       <AddCategoryModal
         open={isCategoryModalOpen}
@@ -97,7 +148,7 @@ export default function CategoryManagement() {
       <EditCategoryModal
         open={isEditCatModalOpen}
         onClose={() => setEditCatModalOpen(false)}
-        categories={userCategories}
+        categories={userCategoriesActive}
       />
 
     </div>

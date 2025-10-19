@@ -55,7 +55,7 @@ public class CategoryService {
     }
 
     @Transactional
-    public void deactivate(Long userId, Long categoryId) {
+    public void toggleActiveStatus(Long userId, Long categoryId, boolean activate) {
         var cat = repo.findById(categoryId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
@@ -64,13 +64,8 @@ public class CategoryService {
         if (!cat.getUser().getId().equals(userId))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this category");
 
-        if (cat.isActive()) {
-            cat.setActive(false);
-            repo.save(cat);
-        }
-
-        
-        // Idempotent: already inactive → do nothing
+        cat.setActive(activate);
+        repo.save(cat);
     }
 
     @Transactional
@@ -85,13 +80,13 @@ public class CategoryService {
 
         String cleanName = name.trim();
         String cleanIcon = icon == null ? null : icon.trim();
-        
+
         cat.setName(cleanName);
         cat.setIcon(cleanIcon);
         var res = repo.save(cat);
 
         return toRes(res);
-        
+
     }
 
     private CategoryRes toRes(Category c) {
