@@ -126,7 +126,9 @@ export default function CategoryManagement() {
                 onConfirm={() => handleReactivate(category.id)}
               >
                 <Tooltip title="Reactivate">
-                  <ReloadOutlined/>
+                  <ReloadOutlined
+                    className="category-deactivate"
+                  />
                 </Tooltip>
               </Popconfirm>
             </div>
@@ -148,7 +150,7 @@ export default function CategoryManagement() {
       <EditCategoryModal
         open={isEditCatModalOpen}
         onClose={() => setEditCatModalOpen(false)}
-        categories={userCategoriesActive}
+        categories={categories}
       />
 
     </div>

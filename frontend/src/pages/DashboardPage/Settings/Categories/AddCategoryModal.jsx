@@ -1,13 +1,16 @@
-import { Modal, Form, Input, Select, Button, message, Row, Col } from "antd";
+import {Modal, Form, Input, Select, Button, message, Row, Col, Popover} from "antd";
 import CategoryService from "@/api/CategoryService.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { categoriesKey } from "@/queries/useCategoriesQuery.js";
 import { useState } from "react";
+import EmojiPicker from "emoji-picker-react";
+import {SmileOutlined} from "@ant-design/icons";
 
 export default function AddCategoryModal({ open, onClose }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
 
   const handleSubmit = async () => {
     try {
@@ -21,7 +24,7 @@ export default function AddCategoryModal({ open, onClose }) {
       };
 
       await CategoryService.create(payload);
-      message.success("✅ Category added successfully");
+      message.success("Category added successfully");
 
       // Refresh categories
       queryClient.invalidateQueries({ queryKey: categoriesKey });
@@ -46,27 +49,51 @@ export default function AddCategoryModal({ open, onClose }) {
       okText="Add"
     >
       <Form layout="vertical" form={form}>
-        <Row gutter={16}>
-          <Col span={6}>
+        <Row gutter={16} align="bottom">
+          <Col span={6} >
             <Form.Item
               name="icon"
               label="Icon"
-              rules={[{ required: true, message: "Please enter an icon" }]}
+              rules={[{ required: true, message: "Please choose an icon" }]}
+              style={{ marginBottom: 0 }}
             >
-              <Input placeholder="icon" />
+              <Input placeholder="Pick an icon" readOnly />
             </Form.Item>
           </Col>
 
-          <Col span={18}>
+          <Col>
+            <Popover
+              content={
+                <EmojiPicker
+                  onEmojiClick={(emoji)=> {
+                      form.setFieldValue("icon", emoji.emoji);
+                      setEmojiPickerOpen(false);
+                    }
+                  }
+                  lazyLoadEmojis
+                  width={300}
+                  height={350}
+                />
+              }
+              trigger="click"
+              open={emojiPickerOpen}
+              onOpenChange={(open) => setEmojiPickerOpen(open)}
+            >
+              <SmileOutlined style={{ fontSize: 24, cursor: "pointer", marginLeft: 0, marginBottom: 0 }} />
+            </Popover>
+          </Col>
+
+          <Col span={16}>
             <Form.Item
               name="name"
-              label="Category Name (Maximum 20 characters)"
+              label="Name"
               rules={[
-                { required: true, message: "Please enter category name" },
-                { max: 20, message: "Name must be 20 characters or less" },
+                { required: true, message: "Please enter new name" },
+                { max: 20, message: "Name cannot exceed 20 characters" },
               ]}
+              style={{ marginLeft: 20, marginBottom: 0}}
             >
-              <Input placeholder="e.g. Groceries" />
+              <Input placeholder="Enter new category name" />
             </Form.Item>
           </Col>
         </Row>
