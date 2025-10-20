@@ -22,6 +22,7 @@ import AppLogo from '../../components/AppLogo/AppLogo.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
 import BudgetPage from './Budget/BudgetPage';
 import Categories from './Categories/Categories';
+import Settings from './Settings/Settings.jsx';
 import {useAuth} from "@/auth/AuthProvider.js";
 import {useNavigate} from "react-router-dom";
 import {useQueryClient} from "@tanstack/react-query";
@@ -63,8 +64,7 @@ const Dashboard = () => {
     { key: '3', component: <h2>Spending Analysis Page (to be implemented)</h2> },
     { key: '4', component: <BudgetPage /> },
     { key: '5', component: <SavingGoals /> },
-    { key: '6', component: <h2>Settings Page (to be implemented)</h2> },
-    { key: '7', component: <Categories /> },
+    { key: '6', component: <Settings /> },
   ];
 
 
@@ -108,11 +108,6 @@ const Dashboard = () => {
               key: '6',
               icon: <SettingOutlined />,
               label: 'Setting',
-            },
-            {
-              key: '7',
-              icon: <MdCategory />,
-              label: 'Categories',
             },
           ]}
         />

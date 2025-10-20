@@ -29,4 +29,10 @@ public interface MonthlyBudgetRepository extends JpaRepository<MonthlyBudget, Lo
     List<MonthlyBudget> findByUserIdAndYearMonthAndCategoryIsNotNull(Long userId, YearMonth yearMonth);
 
     Optional<MonthlyBudget> findByUserIdAndYearMonthAndCategoryId(Long userId, YearMonth yearMonth, Long categoryId);
+
+    @Query("SELECT b FROM MonthlyBudget b WHERE b.user.id = :userId AND b.yearMonth = :yearMonth AND b.category IS NOT NULL AND b.category.isActive = true")
+    List<MonthlyBudget> findByUserIdAndYearMonthAndActiveCategory(
+        @Param("userId") Long userId,
+        @Param("yearMonth") YearMonth yearMonth
+    );
 }

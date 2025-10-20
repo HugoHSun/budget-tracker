@@ -4,5 +4,6 @@ public record CategoryRes(
     Long id,
     String name,
     String icon,
-    boolean preset
+    boolean preset,
+    boolean isActive
 ) { }
