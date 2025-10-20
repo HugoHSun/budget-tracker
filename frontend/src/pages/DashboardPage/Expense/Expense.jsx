@@ -6,7 +6,6 @@ import { PlusOutlined } from '@ant-design/icons';
 import TransactionService from '@/api/TransactionService'
 
 import '../Subpage.css';
-import {useQueryClient} from "@tanstack/react-query";
 import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
 import { useTransactionsQuery } from "@/queries/useTransactionsQuery";
 
@@ -20,7 +19,7 @@ export default function ExpenseManagement() {
 	const { data: expenses } = useTransactionsQuery();
 
 	// add/edit handler
-  const handleAddExpense = (expense) => {
+  const handleAddExpense = () => {
 		// if editing:
 		if (expenseToEdit !== null) {
 			setEditingExpense(null);

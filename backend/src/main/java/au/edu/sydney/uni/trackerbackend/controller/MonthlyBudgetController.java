@@ -44,6 +44,9 @@ public class MonthlyBudgetController {
         List<Integer> existingAlerts
     ) {}
 
+    /**
+     * Get all budgets (with active categories) under the user
+     * */
     @GetMapping
     public ResponseEntity<List<MonthlyBudgetRes>> getAllMonthlyBudgets(@AuthenticationPrincipal(expression = "id") long userId) {
         List<MonthlyBudgetRes> monthlyBudgetResList = budgetService.getAllBudgets(userId);

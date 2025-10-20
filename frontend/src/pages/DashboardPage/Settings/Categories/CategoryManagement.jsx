@@ -6,6 +6,7 @@ import CategoryService from "@/api/CategoryService.js";
 import '../Settings.css';
 import { useState } from "react";
 import {categoriesKey, useCategoriesQuery} from "@/queries/useCategoriesQuery.js";
+import { budgetsKey} from "@/queries/useBudgetsQuery.js";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function CategoryManagement() {
@@ -34,12 +35,13 @@ export default function CategoryManagement() {
       if (inUse) {
         Modal.confirm({
           title: "Category in Use",
-          content: "This category is used in this month's budget. Do you still want to proceed?",
+          content: "This category is used in at least 1 budget this month. If you deactivate it, all budgets you set under this category will be hidden unless you reactivate this category. Do you still want to proceed?",
           onOk: async () => {
             await CategoryService.toggleActiveStatus(categoryId, false);
             message.success("Category deactivated successfully");
             // Refresh categories
             queryClient.invalidateQueries({ queryKey: categoriesKey });
+            queryClient.invalidateQueries({queryKey: budgetsKey});
           },
         });
       } else {
@@ -64,6 +66,7 @@ export default function CategoryManagement() {
 
       // Refresh categories
       queryClient.invalidateQueries({ queryKey: categoriesKey });
+      queryClient.invalidateQueries({queryKey: budgetsKey});
     } catch (error) {
       console.error("Failed to reactivate category: ", error);
       message.error("Failed to reactivate category");
