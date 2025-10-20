@@ -48,7 +48,7 @@ class CategoryControllerTest {
                                 new CategoryRes(2L, "Transportation", "🚗", true));
                 when(categoryRepository.findVisibleActiveCategoryViews(anyLong())).thenReturn(categories);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/categories")
                                 .with(user("testuser")))
                                 .andExpect(status().isOk())
@@ -72,7 +72,7 @@ class CategoryControllerTest {
                 when(categoryService.createOrReactivate(anyLong(), eq("Entertainment"), eq("🎬")))
                                 .thenReturn(response);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -91,7 +91,7 @@ class CategoryControllerTest {
                 // Given - empty name (invalid)
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("", "🎬");
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -110,7 +110,7 @@ class CategoryControllerTest {
                 when(categoryService.createOrReactivate(anyLong(), eq("Health"), isNull()))
                                 .thenReturn(response);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -128,7 +128,7 @@ class CategoryControllerTest {
                 Long categoryId = 1L;
                 doNothing().when(categoryService).deactivate(anyLong(), eq(categoryId));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/categories/{id}", categoryId)
                                 .with(csrf())
                                 .with(user("testuser")))
@@ -139,7 +139,7 @@ class CategoryControllerTest {
 
         @Test
         void testGetAllCategoriesUnauthorized() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/categories"))
                                 .andExpect(status().isUnauthorized());
         }
@@ -149,7 +149,7 @@ class CategoryControllerTest {
                 // Given
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Test", "🔬");
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
@@ -158,7 +158,7 @@ class CategoryControllerTest {
 
         @Test
         void testDeactivateCategoryUnauthorized() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/categories/1"))
                                 .andExpect(status().isUnauthorized());
         }
@@ -169,7 +169,7 @@ class CategoryControllerTest {
                 // Given - invalid request with blank name
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("", "🔬");
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -188,7 +188,7 @@ class CategoryControllerTest {
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Science",
                                 longIcon);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -203,10 +203,10 @@ class CategoryControllerTest {
         @WithMockUser
         void testCreateCategoryWithLongName() throws Exception {
                 // Given - name that exceeds max length
-                String longName = "A".repeat(85); // Exceeds 80 char limit
+                String longName = "A".repeat(85); // exceeds 80 char limit
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq(longName, "🔬");
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -223,7 +223,7 @@ class CategoryControllerTest {
                 // Given
                 when(categoryRepository.findVisibleActiveCategoryViews(anyLong())).thenReturn(List.of());
 
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/categories")
                                 .with(user("testuser")))
                                 .andExpect(status().isOk())
@@ -241,7 +241,7 @@ class CategoryControllerTest {
                 when(categoryService.createOrReactivate(anyLong(), eq("Food"), eq("🍕")))
                                 .thenThrow(new RuntimeException("Service error"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -260,7 +260,7 @@ class CategoryControllerTest {
                 doThrow(new RuntimeException("Service error"))
                                 .when(categoryService).deactivate(anyLong(), eq(categoryId));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/categories/{id}", categoryId)
                                 .with(csrf())
                                 .with(user("testuser")))
@@ -272,7 +272,7 @@ class CategoryControllerTest {
         @Test
         @WithMockUser
         void testCreateCategoryMalformedJson() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -294,7 +294,7 @@ class CategoryControllerTest {
                 when(categoryService.createOrReactivate(anyLong(), eq("Transport"), eq("")))
                                 .thenReturn(response);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/categories")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -315,7 +315,7 @@ class CategoryControllerTest {
                 // Given
                 String invalidId = "invalid";
 
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/categories/{id}", invalidId)
                                 .with(csrf())
                                 .with(user("testuser")))

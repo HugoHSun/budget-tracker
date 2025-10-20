@@ -112,7 +112,7 @@ class AuthControllerTest {
                 when(passwordEncoder.encode(anyString())).thenReturn("hashedPassword");
                 when(userRepository.save(any(User.class))).thenReturn(newUser);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/register")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -140,7 +140,7 @@ class AuthControllerTest {
 
                 when(userRepository.existsByEmail(anyString())).thenReturn(true);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/register")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -162,7 +162,7 @@ class AuthControllerTest {
                                 "Doe",
                                 "123");
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/register")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -188,7 +188,7 @@ class AuthControllerTest {
                 when(jwtService.generateRefreshToken(anyLong())).thenReturn("refresh-token");
                 when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/login")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -215,7 +215,7 @@ class AuthControllerTest {
                 when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                                 .thenThrow(new BadCredentialsException("Bad credentials"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/login")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -243,7 +243,7 @@ class AuthControllerTest {
                 when(jwtService.generateRefreshToken(anyLong())).thenReturn("refresh-token");
                 when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/login")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -262,7 +262,7 @@ class AuthControllerTest {
                 when(jwtService.generateRefreshToken(1L)).thenReturn("new-refresh-token");
                 when(jwtService.generateAccessToken(1L, Set.of("USER"))).thenReturn("new-access-token");
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/refresh")
                                 .with(csrf())
                                 .cookie(new jakarta.servlet.http.Cookie("rt", refreshToken)))
@@ -278,7 +278,7 @@ class AuthControllerTest {
 
         @Test
         void testRefreshTokenMissing() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/refresh")
                                 .with(csrf()))
                                 .andExpect(status().isUnauthorized())
@@ -294,7 +294,7 @@ class AuthControllerTest {
                 String invalidToken = "invalid-refresh-token";
                 when(jwtService.validateRefresh(invalidToken)).thenReturn(false);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/refresh")
                                 .with(csrf())
                                 .cookie(new jakarta.servlet.http.Cookie("rt", invalidToken)))
@@ -313,7 +313,7 @@ class AuthControllerTest {
                 AuthUser authUser = new AuthUser(1L, Set.of("USER"));
                 when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/auth/me")
                                 .with(authentication(new UsernamePasswordAuthenticationToken(authUser, null,
                                                 Set.of(new SimpleGrantedAuthority("ROLE_USER"))))))
@@ -335,7 +335,7 @@ class AuthControllerTest {
                 AuthUser authUser = new AuthUser(999L, Set.of("USER"));
                 when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/auth/me")
                                 .with(authentication(new UsernamePasswordAuthenticationToken(authUser, null,
                                                 Set.of(new SimpleGrantedAuthority("ROLE_USER"))))))
@@ -348,9 +348,9 @@ class AuthControllerTest {
         @Test
         void testLoginValidationError() throws Exception {
                 // Given - invalid login request
-                LoginReq loginReq = new LoginReq("", ""); // Empty fields
+                LoginReq loginReq = new LoginReq("", ""); // empty field stuff
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/login")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -363,7 +363,7 @@ class AuthControllerTest {
 
         @Test
         void testRegisterMalformedJson() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/auth/register")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -376,7 +376,7 @@ class AuthControllerTest {
 
         @Test
         void testGetMeWithoutAuthentication() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/auth/me"))
                                 .andExpect(status().isUnauthorized());
 

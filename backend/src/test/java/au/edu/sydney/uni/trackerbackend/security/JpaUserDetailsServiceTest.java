@@ -67,7 +67,7 @@ class JpaUserDetailsServiceTest {
         String email = "nonexistent@example.com";
         when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         UsernameNotFoundException exception = assertThrows(UsernameNotFoundException.class,
                 () -> jpaUserDetailsService.loadUserByUsername(email));
 

@@ -91,7 +91,7 @@ class SimpleAuthControllerUnitTest {
                 "existing@example.com", "Jane", "Smith", "password123");
         when(userRepo.existsByEmail(request.email())).thenReturn(true);
 
-        // When/Then
+        // when or then
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> authController.register(request));
@@ -174,7 +174,7 @@ class SimpleAuthControllerUnitTest {
         String invalidRefreshToken = "invalidToken";
         when(jwtService.validateRefresh(invalidRefreshToken)).thenReturn(false);
 
-        // When/Then
+        // when or then
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> authController.refresh(invalidRefreshToken));
@@ -186,7 +186,7 @@ class SimpleAuthControllerUnitTest {
 
     @Test
     void testRefreshNullToken() {
-        // When/Then
+        // when or then
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> authController.refresh(null));
@@ -226,7 +226,7 @@ class SimpleAuthControllerUnitTest {
         AuthUser authUser = new AuthUser(999L, Set.of("USER"));
         when(userRepo.findById(999L)).thenReturn(Optional.empty());
 
-        // When/Then
+        // when or then
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> authController.me(authUser));

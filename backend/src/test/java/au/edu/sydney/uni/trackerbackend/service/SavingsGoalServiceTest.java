@@ -143,7 +143,7 @@ class SavingsGoalServiceTest {
         BigDecimal targetAmount = BigDecimal.ZERO;
         LocalDate endDate = LocalDate.of(2024, 12, 31);
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.createSavingsGoal(userId, name, description, targetAmount, endDate));
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
@@ -159,7 +159,7 @@ class SavingsGoalServiceTest {
         BigDecimal targetAmount = new BigDecimal("1000.00");
         LocalDate endDate = LocalDate.now().minusDays(1);
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.createSavingsGoal(userId, name, description, targetAmount, endDate));
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
@@ -231,7 +231,7 @@ class SavingsGoalServiceTest {
 
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.updateSavingsGoal(userId, goalId, name, description, targetAmount, endDate));
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
@@ -265,7 +265,7 @@ class SavingsGoalServiceTest {
 
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.deleteSavingsGoal(userId, goalId));
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
@@ -303,7 +303,7 @@ class SavingsGoalServiceTest {
         Long goalId = 1L;
         BigDecimal amountToContribute = BigDecimal.ZERO;
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.contributeSavingsGoal(userId, goalId, amountToContribute));
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
@@ -319,7 +319,7 @@ class SavingsGoalServiceTest {
 
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.contributeSavingsGoal(userId, goalId, amountToContribute));
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());

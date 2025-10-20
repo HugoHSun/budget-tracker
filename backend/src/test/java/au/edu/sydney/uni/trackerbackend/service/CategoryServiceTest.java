@@ -200,7 +200,7 @@ class CategoryServiceTest {
 
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> categoryService.deactivate(userId, categoryId));
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
@@ -215,7 +215,7 @@ class CategoryServiceTest {
 
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(presetCategory));
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> categoryService.deactivate(userId, categoryId));
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
@@ -232,7 +232,7 @@ class CategoryServiceTest {
 
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(testCategory));
 
-        // When & Then
+        // when and then
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> categoryService.deactivate(userId, categoryId));
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());

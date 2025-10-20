@@ -95,7 +95,7 @@ class TransactionServiceTest {
         BigDecimal amount = new BigDecimal("-10.00");
         String note = "Invalid transaction";
 
-        // When & Then
+        // when and then
         NegativeAmountException exception = assertThrows(NegativeAmountException.class,
                 () -> transactionService.createTransaction(userId, categoryId, date, amount, note));
         assertEquals("Amount must be greater than zero", exception.getMessage());
@@ -110,7 +110,7 @@ class TransactionServiceTest {
         BigDecimal amount = BigDecimal.ZERO;
         String note = "Zero amount";
 
-        // When & Then
+        // when and then
         NegativeAmountException exception = assertThrows(NegativeAmountException.class,
                 () -> transactionService.createTransaction(userId, categoryId, date, amount, note));
         assertEquals("Amount must be greater than zero", exception.getMessage());
@@ -163,7 +163,7 @@ class TransactionServiceTest {
         when(transactionRepository.findByUserIdAndId(userId, transactionId))
                 .thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         TransactionNotFound exception = assertThrows(TransactionNotFound.class,
                 () -> transactionService.deleteTransaction(userId, transactionId));
         assertTrue(exception.getMessage().contains("Transaction 999 not found for user 1"));
@@ -213,7 +213,7 @@ class TransactionServiceTest {
         when(transactionRepository.findByUserIdAndId(userId, transactionId))
                 .thenReturn(Optional.of(testTransaction));
 
-        // When & Then
+        // when and then
         NegativeAmountException exception = assertThrows(NegativeAmountException.class,
                 () -> transactionService.updateTransaction(transactionId, userId, categoryId, date, amount, note));
         assertEquals("Amount must be greater than zero", exception.getMessage());
@@ -232,7 +232,7 @@ class TransactionServiceTest {
         when(transactionRepository.findByUserIdAndId(userId, transactionId))
                 .thenReturn(Optional.empty());
 
-        // When & Then
+        // when and then
         TransactionNotFound exception = assertThrows(TransactionNotFound.class,
                 () -> transactionService.updateTransaction(transactionId, userId, categoryId, date, amount, note));
         assertTrue(exception.getMessage().contains("Transaction 999 not found for user 1"));

@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -181,11 +182,11 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testCreateTransactionRequestWithNullValues() {
-        // Given
+        // given
         TransactionController.CreateTransactionRequest request = new TransactionController.CreateTransactionRequest();
 
-        // When (default values)
-        // Then
+        // when default fields
+        // then
         assertNull(request.categoryId);
         assertNull(request.date);
         assertNull(request.amount);
@@ -194,11 +195,11 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testCreateTransactionRequestWithZeroAmount() {
-        // Given
+        // given
         TransactionController.CreateTransactionRequest request = new TransactionController.CreateTransactionRequest();
         request.amount = BigDecimal.ZERO;
 
-        // When/Then
+        // when or then
         assertEquals(BigDecimal.ZERO, request.amount);
     }
 
@@ -208,7 +209,7 @@ class SimpleTransactionControllerUnitTest {
         TransactionController.CreateTransactionRequest request = new TransactionController.CreateTransactionRequest();
         request.amount = new BigDecimal("-50.00");
 
-        // When/Then
+        // when or then
         assertEquals(new BigDecimal("-50.00"), request.amount);
     }
 
@@ -228,7 +229,7 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testCreateTransactionWithDifferentAmounts() {
-        // Test individual amounts separately
+        // test individual amounts separately
         long userId = 555L;
         BigDecimal amount = new BigDecimal("123.45");
 
@@ -250,15 +251,15 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testDeleteTransactionWithDifferentIds() {
-        // Given
+        // given
         long userId = 888L;
         Long[] transactionIds = { 1L, 999L, 123456L };
 
         for (Long transactionId : transactionIds) {
-            // When
+            // when
             ResponseEntity<Void> response = transactionController.delete(userId, transactionId);
 
-            // Then
+            // then
             assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
             assertNull(response.getBody());
         }
@@ -271,22 +272,22 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testTransactionControllerConstructor() {
-        // Given
+        // given
         TransactionService service = mock(TransactionService.class);
 
-        // When
+        // when
         TransactionController controller = new TransactionController(service);
 
-        // Then
+        // then
         assertNotNull(controller);
     }
 
     @Test
     void testCreateTransactionRequestFieldAssignments() {
-        // Given
+        // given
         TransactionController.CreateTransactionRequest request = new TransactionController.CreateTransactionRequest();
 
-        // When - Test individual field assignments
+        // when - test individual field assignments
         request.categoryId = 10L;
         assertEquals(10L, request.categoryId);
 
@@ -302,10 +303,10 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testTransactionDTOGetters() {
-        // Given
+        // given
         TransactionDTO dto = createMockTransactionDTO(99L, new BigDecimal("50.00"), "Test note", "Test category");
 
-        // When/Then
+        // when or then
         assertEquals(99L, dto.getId());
         assertEquals(new BigDecimal("50.00"), dto.getAmount());
         assertEquals("Test note", dto.getNote());
@@ -315,22 +316,22 @@ class SimpleTransactionControllerUnitTest {
 
     @Test
     void testCreateTransactionRequestWithEmptyNote() {
-        // Given
+        // given
         TransactionController.CreateTransactionRequest request = new TransactionController.CreateTransactionRequest();
         request.note = "";
 
-        // When/Then
+        // when or then
         assertEquals("", request.note);
     }
 
     @Test
     void testCreateTransactionRequestWithLongNote() {
-        // Given
+        // given
         String longNote = "A".repeat(1000);
         TransactionController.CreateTransactionRequest request = new TransactionController.CreateTransactionRequest();
         request.note = longNote;
 
-        // When/Then
+        // when or then
         assertEquals(longNote, request.note);
         assertEquals(1000, request.note.length());
     }

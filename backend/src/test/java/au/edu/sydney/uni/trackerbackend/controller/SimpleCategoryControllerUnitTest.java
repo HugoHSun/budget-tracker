@@ -203,7 +203,7 @@ class SimpleCategoryControllerUnitTest {
         // Given
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("No Icon", "");
 
-        // When/Then
+        // when or then
         assertEquals("No Icon", request.name());
         assertEquals("", request.icon());
     }
@@ -213,7 +213,7 @@ class SimpleCategoryControllerUnitTest {
         // Given
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Null Icon", null);
 
-        // When/Then
+        // when or then
         assertEquals("Null Icon", request.name());
         assertNull(request.icon());
     }
@@ -285,7 +285,7 @@ class SimpleCategoryControllerUnitTest {
         // Given
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Test", "🧪");
 
-        // When/Then - Test that we can access all fields
+        // when or then - test that we can access all fields
         assertNotNull(request.name());
         assertNotNull(request.icon());
         assertEquals("Test", request.name());

@@ -48,7 +48,7 @@ class SimpleCategoryControllerTest {
 
         when(categoryRepository.findVisibleActiveCategoryViews(anyLong())).thenReturn(categories);
 
-        // When & Then
+        // when and then
         mockMvc.perform(get("/api/categories")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -64,7 +64,7 @@ class SimpleCategoryControllerTest {
         // Given
         when(categoryRepository.findVisibleActiveCategoryViews(anyLong())).thenReturn(Collections.emptyList());
 
-        // When & Then
+        // when and then
         mockMvc.perform(get("/api/categories")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())

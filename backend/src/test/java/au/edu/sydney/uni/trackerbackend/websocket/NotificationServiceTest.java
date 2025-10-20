@@ -20,10 +20,10 @@ class NotificationServiceTest {
 
     @Test
     void testNotifyTransactionUpdate() {
-        // Given
+        // given
         Long userId = 1L;
 
-        // When
+        // when
         notificationService.notifyTransactionUpdate(userId);
 
         // Then
@@ -35,13 +35,13 @@ class NotificationServiceTest {
 
     @Test
     void testNotifyTransactionUpdateWithDifferentUserId() {
-        // Given
+        // given
         Long userId = 42L;
 
-        // When
+        // when
         notificationService.notifyTransactionUpdate(userId);
 
-        // Then
+        // then
         verify(messagingTemplate).convertAndSendToUser(
                 "42",
                 "/queue/transactions",
@@ -50,13 +50,13 @@ class NotificationServiceTest {
 
     @Test
     void testNotifySavingGoalsUpdate() {
-        // Given
+        // given
         Long userId = 1L;
 
-        // When
+        // when
         notificationService.notifySavingGoalsUpdate(userId);
 
-        // Then
+        // then
         verify(messagingTemplate).convertAndSendToUser(
                 String.valueOf(userId),
                 "/queue/goals",
@@ -65,13 +65,13 @@ class NotificationServiceTest {
 
     @Test
     void testNotifySavingGoalsUpdateWithDifferentUserId() {
-        // Given
+        // given
         Long userId = 99L;
 
-        // When
+        // when
         notificationService.notifySavingGoalsUpdate(userId);
 
-        // Then
+        // then
         verify(messagingTemplate).convertAndSendToUser(
                 "99",
                 "/queue/goals",
@@ -80,16 +80,16 @@ class NotificationServiceTest {
 
     @Test
     void testMultipleNotifications() {
-        // Given
+        // given
         Long userId1 = 1L;
         Long userId2 = 2L;
 
-        // When
+        // when
         notificationService.notifyTransactionUpdate(userId1);
         notificationService.notifySavingGoalsUpdate(userId2);
         notificationService.notifyTransactionUpdate(userId2);
 
-        // Then
+        // then
         verify(messagingTemplate).convertAndSendToUser("1", "/queue/transactions", 1);
         verify(messagingTemplate).convertAndSendToUser("2", "/queue/goals", 1);
         verify(messagingTemplate).convertAndSendToUser("2", "/queue/transactions", 1);
@@ -98,18 +98,18 @@ class NotificationServiceTest {
 
     @Test
     void testNotificationServiceConstructor() {
-        // Given
+        // given
         SimpMessagingTemplate template = mock(SimpMessagingTemplate.class);
 
-        // When
+        // when
         NotificationService service = new NotificationService(template);
 
-        // Then
+        // then
         assertNotNull(service);
     }
 
     private void assertNotNull(NotificationService service) {
-        // Simple assertion helper
+        // assertion to check service is not null
         if (service == null) {
             throw new AssertionError("Service should not be null");
         }

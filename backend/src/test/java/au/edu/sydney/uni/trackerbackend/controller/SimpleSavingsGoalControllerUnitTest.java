@@ -20,6 +20,8 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -338,7 +340,7 @@ class SimpleSavingsGoalControllerUnitTest {
         SavingsGoalController.CreateOrUpdateGoalReq request = new SavingsGoalController.CreateOrUpdateGoalReq(
                 "Test Goal", null, new BigDecimal("1000.00"), LocalDate.of(2025, 12, 31));
 
-        // When/Then
+        // when or then
         assertEquals("Test Goal", request.name());
         assertNull(request.description());
         assertEquals(new BigDecimal("1000.00"), request.target());

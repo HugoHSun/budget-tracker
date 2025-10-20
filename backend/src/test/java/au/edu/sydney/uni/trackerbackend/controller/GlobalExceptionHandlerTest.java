@@ -33,13 +33,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleBadCredentials() {
-        // Given
+        // given
         BadCredentialsException exception = new BadCredentialsException("Bad credentials");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleBadCreds(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("INVALID_CREDENTIALS", response.getBody().error());
@@ -48,13 +48,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleResponseStatusExceptionUnauthorized() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token expired");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("TOKEN_INVALID_OR_EXPIRED", response.getBody().error());
@@ -63,13 +63,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleResponseStatusExceptionNotFound() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("NOT_FOUND", response.getBody().error());
@@ -78,13 +78,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleResponseStatusExceptionConflict() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate entry");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("CONFLICT", response.getBody().error());
@@ -93,13 +93,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleResponseStatusExceptionBadRequest() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("BAD_REQUEST", response.getBody().error());
@@ -108,14 +108,14 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleResponseStatusExceptionDefault() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Server error");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("ERROR", response.getBody().error());
@@ -124,13 +124,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleResponseStatusExceptionWithoutReason() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.NOT_FOUND);
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("NOT_FOUND", response.getBody().error());
@@ -139,7 +139,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleMethodArgumentNotValidException() {
-        // Given
+        // given
         MethodArgumentNotValidException exception = mock(MethodArgumentNotValidException.class);
         BindingResult bindingResult = mock(BindingResult.class);
         FieldError fieldError = new FieldError("objectName", "fieldName", "Field is required");
@@ -147,10 +147,10 @@ class GlobalExceptionHandlerTest {
         when(exception.getBindingResult()).thenReturn(bindingResult);
         when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldError));
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleValidation(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("VALIDATION_ERROR", response.getBody().error());
@@ -159,17 +159,17 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleMethodArgumentNotValidExceptionNoFieldErrors() {
-        // Given
+        // given
         MethodArgumentNotValidException exception = mock(MethodArgumentNotValidException.class);
         BindingResult bindingResult = mock(BindingResult.class);
 
         when(exception.getBindingResult()).thenReturn(bindingResult);
         when(bindingResult.getFieldErrors()).thenReturn(List.of());
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleValidation(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("VALIDATION_ERROR", response.getBody().error());
@@ -178,13 +178,13 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleHttpMessageNotReadableException() {
-        // Given
+        // given
         HttpMessageNotReadableException exception = mock(HttpMessageNotReadableException.class);
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleBadJson(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("MALFORMED_JSON", response.getBody().error());
@@ -193,15 +193,15 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleGenericException() {
-        // Given
+        // given
         Exception exception = new RuntimeException("Unexpected error");
         when(httpServletRequest.getMethod()).thenReturn("POST");
         when(httpServletRequest.getRequestURI()).thenReturn("/api/test");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleAny(exception, httpServletRequest);
 
-        // Then
+        // then
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("INTERNAL_ERROR", response.getBody().error());
@@ -213,16 +213,16 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testHandleGenericExceptionWithNullRequest() {
-        // Given
+        // given
         Exception exception = new RuntimeException("Unexpected error");
         HttpServletRequest nullRequest = mock(HttpServletRequest.class);
         when(nullRequest.getMethod()).thenReturn("GET");
         when(nullRequest.getRequestURI()).thenReturn("/api/unknown");
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleAny(exception, nullRequest);
 
-        // Then
+        // then
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("INTERNAL_ERROR", response.getBody().error());
@@ -231,7 +231,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testErrorResCreation() {
-        // Test the ErrorRes record directly
+        // test the ErrorRes record directly
         ErrorRes error = new ErrorRes("TEST_CODE", "Test message");
 
         assertEquals("TEST_CODE", error.error());
@@ -240,7 +240,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void testMultipleFieldErrorsHandling() {
-        // Given
+        // given
         MethodArgumentNotValidException exception = mock(MethodArgumentNotValidException.class);
         BindingResult bindingResult = mock(BindingResult.class);
         FieldError fieldError1 = new FieldError("objectName", "field1", "Field 1 error");
@@ -249,26 +249,26 @@ class GlobalExceptionHandlerTest {
         when(exception.getBindingResult()).thenReturn(bindingResult);
         when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldError1, fieldError2));
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleValidation(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("VALIDATION_ERROR", response.getBody().error());
-        // Should return the first error
+        // should return the first error
         assertEquals("field1: Field 1 error", response.getBody().message());
     }
 
     @Test
     void testResponseStatusExceptionWithNullMessage() {
-        // Given
+        // given
         ResponseStatusException exception = new ResponseStatusException(HttpStatus.BAD_REQUEST, null);
 
-        // When
+        // when
         ResponseEntity<ErrorRes> response = globalExceptionHandler.handleRSE(exception);
 
-        // Then
+        // then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("BAD_REQUEST", response.getBody().error());

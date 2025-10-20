@@ -14,18 +14,17 @@ class BackendApplicationIntegrationTest {
 
     @Test
     void contextLoads() {
-        // This test ensures that the Spring application context can be loaded
-        // and all beans can be created successfully
+        // ensure that the Spring application context can be loaded
+        // also ensure all beans created properly
     }
 
     @Test
     void mainMethodTest() {
-        // Test that the main method can be called without throwing exceptions
+        // main method can be called without exceptions throwing
         try {
             BackendApplication.main(new String[] {});
         } catch (Exception e) {
-            // Expected since we're not providing full configuration
-            // The important thing is that the class loads correctly
+            // blah blah - basically class needs to load normally
         }
     }
 }

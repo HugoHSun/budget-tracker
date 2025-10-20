@@ -44,7 +44,7 @@ class SavingsGoalControllerTest {
                                                 LocalDate.now().minusDays(30), LocalDate.of(2024, 12, 31)));
                 when(savingsGoalService.getAllGoals(anyLong())).thenReturn(goals);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/goals")
                                 .with(user("testuser")))
                                 .andExpect(status().isOk())
@@ -72,7 +72,7 @@ class SavingsGoalControllerTest {
                                 eq(new BigDecimal("3000.00")), eq(LocalDate.of(2024, 6, 30))))
                                 .thenReturn(response);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -104,7 +104,7 @@ class SavingsGoalControllerTest {
                                 eq(LocalDate.of(2025, 12, 31))))
                                 .thenReturn(response);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(put("/api/goals/{id}", goalId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -130,7 +130,7 @@ class SavingsGoalControllerTest {
                 when(savingsGoalService.contributeSavingsGoal(anyLong(), eq(goalId), eq(new BigDecimal("500.00"))))
                                 .thenReturn(response);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals/{id}/contribute", goalId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -148,7 +148,7 @@ class SavingsGoalControllerTest {
                 Long goalId = 1L;
                 doNothing().when(savingsGoalService).deleteSavingsGoal(anyLong(), eq(goalId));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/goals/{id}", goalId)
                                 .with(csrf())
                                 .with(user("testuser")))
@@ -159,7 +159,7 @@ class SavingsGoalControllerTest {
 
         @Test
         void testGetAllSavingsGoalsUnauthorized() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/goals"))
                                 .andExpect(status().isUnauthorized());
         }
@@ -172,7 +172,7 @@ class SavingsGoalControllerTest {
                                 "", "Description",
                                 BigDecimal.ZERO, LocalDate.now().plusDays(30));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -192,7 +192,7 @@ class SavingsGoalControllerTest {
                                 "Past Goal", "Description",
                                 new BigDecimal("1000.00"), LocalDate.now().minusDays(1));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -212,7 +212,7 @@ class SavingsGoalControllerTest {
                                 "Zero Goal", "Description",
                                 BigDecimal.ZERO, LocalDate.now().plusDays(30));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -233,7 +233,7 @@ class SavingsGoalControllerTest {
                                 "Long Desc Goal", longDescription,
                                 new BigDecimal("1000.00"), LocalDate.now().plusDays(30));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -253,7 +253,7 @@ class SavingsGoalControllerTest {
                 SavingsGoalController.ContributeGoalReq request = new SavingsGoalController.ContributeGoalReq(
                                 BigDecimal.ZERO);
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals/{id}/contribute", goalId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -272,7 +272,7 @@ class SavingsGoalControllerTest {
                 SavingsGoalController.ContributeGoalReq request = new SavingsGoalController.ContributeGoalReq(
                                 new BigDecimal("-10.00"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals/{id}/contribute", goalId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -289,7 +289,7 @@ class SavingsGoalControllerTest {
                 // Given
                 when(savingsGoalService.getAllGoals(anyLong())).thenReturn(List.of());
 
-                // When & Then
+                // when and then
                 mockMvc.perform(get("/api/goals")
                                 .with(user("testuser")))
                                 .andExpect(status().isOk())
@@ -311,7 +311,7 @@ class SavingsGoalControllerTest {
                                 any(BigDecimal.class), any(LocalDate.class)))
                                 .thenThrow(new RuntimeException("Service error"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -336,7 +336,7 @@ class SavingsGoalControllerTest {
                                 eq("Updated Description"), any(BigDecimal.class), any(LocalDate.class)))
                                 .thenThrow(new RuntimeException("Service error"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(put("/api/goals/{id}", goalId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -359,7 +359,7 @@ class SavingsGoalControllerTest {
                 when(savingsGoalService.contributeSavingsGoal(anyLong(), eq(goalId), any(BigDecimal.class)))
                                 .thenThrow(new RuntimeException("Service error"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals/{id}/contribute", goalId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -378,7 +378,7 @@ class SavingsGoalControllerTest {
                 doThrow(new RuntimeException("Service error"))
                                 .when(savingsGoalService).deleteSavingsGoal(anyLong(), eq(goalId));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/goals/{id}", goalId)
                                 .with(csrf())
                                 .with(user("testuser")))
@@ -394,7 +394,7 @@ class SavingsGoalControllerTest {
                                 "Test Goal", "Description",
                                 new BigDecimal("1000.00"), LocalDate.now().plusDays(30));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
@@ -412,7 +412,7 @@ class SavingsGoalControllerTest {
                                 "Updated Goal", "Updated Description",
                                 new BigDecimal("2000.00"), LocalDate.now().plusDays(60));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(put("/api/goals/{id}", goalId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
@@ -429,7 +429,7 @@ class SavingsGoalControllerTest {
                 SavingsGoalController.ContributeGoalReq request = new SavingsGoalController.ContributeGoalReq(
                                 new BigDecimal("100.00"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals/{id}/contribute", goalId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
@@ -440,7 +440,7 @@ class SavingsGoalControllerTest {
 
         @Test
         void testDeleteSavingsGoalUnauthorized() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/goals/1"))
                                 .andExpect(status().isUnauthorized());
 
@@ -450,7 +450,7 @@ class SavingsGoalControllerTest {
         @Test
         @WithMockUser
         void testCreateSavingsGoalMalformedJson() throws Exception {
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -471,7 +471,7 @@ class SavingsGoalControllerTest {
                                 "Test Goal", "Description",
                                 new BigDecimal("1000.00"), LocalDate.now().plusDays(30));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(put("/api/goals/{id}", invalidId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -491,7 +491,7 @@ class SavingsGoalControllerTest {
                 SavingsGoalController.ContributeGoalReq request = new SavingsGoalController.ContributeGoalReq(
                                 new BigDecimal("100.00"));
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals/{id}/contribute", invalidId)
                                 .with(csrf())
                                 .with(user("testuser"))
@@ -508,7 +508,7 @@ class SavingsGoalControllerTest {
                 // Given
                 String invalidId = "invalid";
 
-                // When & Then
+                // when and then
                 mockMvc.perform(delete("/api/goals/{id}", invalidId)
                                 .with(csrf())
                                 .with(user("testuser")))
@@ -523,7 +523,7 @@ class SavingsGoalControllerTest {
                 // Given
                 String invalidGoal = "";
 
-                // When & Then
+                // when and then
                 mockMvc.perform(post("/api/goals")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(invalidGoal)))
