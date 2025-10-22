@@ -21,6 +21,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -64,7 +65,13 @@ public class AuthController {
         @Email @NotBlank String email,
         @NotBlank @Size(min = 1, max = 60) String firstName,
         @NotBlank @Size(min = 1, max = 60) String lastName,
-        @NotBlank @Size(min = 6, max = 100) String password
+        @NotBlank
+        @Size(min = 8, max = 100)
+        @Pattern(
+            regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[!@#$%^&*(),.?;\":{}|<>/\\[\\]\\\\/''])[A-Za-z\\d!@#$%^&*(),.?;\":{}|<>/\\[\\]\\\\/'']{8,}$",
+            message = "Password must be at least 8 characters long, contain one uppercase letter, one lowercase letter, one digit, and one special character."
+        )
+        String password
     ) {}
 
     public record LoginReq(
