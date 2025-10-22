@@ -11,7 +11,7 @@ import {
   theme,
   message,
 } from "antd";
-import { MailOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
+import { MailOutlined, LockOutlined, UserOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 
@@ -55,21 +55,21 @@ const Signup = () => {
   };
 
   const renderChecklist = () => (
-    <ul>
+    <ul style={{listStyleType: "none"}}>
       <li style={{ color: passwordStrength.minLength ? "green" : "red" }}>
-        Minimum 8 characters
+        {passwordStrength.minLength ? <CheckOutlined/> : <CloseOutlined/>} Minimum 8 characters
       </li>
       <li style={{ color: passwordStrength.upperCase ? "green" : "red" }}>
-        At least one uppercase letter
+        {passwordStrength.upperCase ? <CheckOutlined/> : <CloseOutlined/>} At least one uppercase letter
       </li>
       <li style={{ color: passwordStrength.lowerCase ? "green" : "red" }}>
-        At least one lowercase letter
+        {passwordStrength.lowerCase ? <CheckOutlined/> : <CloseOutlined/>} At least one lowercase letter
       </li>
       <li style={{ color: passwordStrength.number ? "green" : "red" }}>
-        At least one digit
+        {passwordStrength.number ? <CheckOutlined/> : <CloseOutlined/>} At least one digit
       </li>
       <li style={{ color: passwordStrength.specialChar ? "green" : "red" }}>
-        At least one special character (! @ # $ % ^ & * ( ) , . ? ' " : ; &#123; &#125; | &lt; &gt; / \ [ ])
+        {passwordStrength.specialChar ? <CheckOutlined/> : <CloseOutlined/>} At least one special character (! @ # $ % ^ & * ( ) , . ? ' " : ; &#123; &#125; | &lt; &gt; / \ [ ])
       </li>
     </ul>
   );
