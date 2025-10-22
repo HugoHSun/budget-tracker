@@ -233,6 +233,24 @@ public class AuthController {
             .body(new RefreshRes(newAccess));
     }
 
+    @Operation(summary = "Logout current session by clearing refresh cookie")
+    @SecurityRequirements(value = {})
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        String clearCookie = ResponseCookie.from(REFRESH_COOKIE_NAME, "")
+            .httpOnly(true)
+            .secure(refreshCookieSecure)
+            .sameSite("Lax")
+            .path(REFRESH_COOKIE_PATH)
+            .maxAge(0)
+            .build()
+            .toString();
+
+        return ResponseEntity.noContent()
+            .header(HttpHeaders.SET_COOKIE, clearCookie)
+            .build();
+    }
+
     @GetMapping("/me")
     public UserRes me(@AuthenticationPrincipal AuthUser me) {
         var u = userRepo.findById(me.id())
