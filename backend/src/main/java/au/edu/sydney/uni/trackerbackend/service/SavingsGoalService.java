@@ -3,6 +3,7 @@ package au.edu.sydney.uni.trackerbackend.service;
 import au.edu.sydney.uni.trackerbackend.dto.SavingsGoalRes;
 import au.edu.sydney.uni.trackerbackend.model.GoalAlert;
 import au.edu.sydney.uni.trackerbackend.model.SavingsGoal;
+import au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy;
 import au.edu.sydney.uni.trackerbackend.repository.GoalAlertRepository;
 import au.edu.sydney.uni.trackerbackend.repository.SavingsGoalRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
@@ -22,6 +23,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -42,6 +45,14 @@ public class SavingsGoalService {
         var policy = policyRepo.findByUserId(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Threshold policy not found for user"));
 
+        createMilestoneAlertsIfCrossed(policy, userId, goal, beforeRatio, afterRatio);
+    }
+
+    private void createMilestoneAlertsIfCrossed(UserGoalThresholdPolicy policy,
+                                                Long userId,
+                                                SavingsGoal goal,
+                                                BigDecimal beforeRatio,
+                                                BigDecimal afterRatio) {
         // detect upward crossings and insert alerts idempotently
         for (int percent : policy.getThresholds().stream().sorted().toList()) {
             BigDecimal thr = new BigDecimal(percent).movePointLeft(2); // 25 -> 0.25
@@ -67,6 +78,89 @@ public class SavingsGoalService {
                 }
             }
         }
+    }
+
+    @Transactional
+    public List<Integer> getGoalAlertThresholds(long userId) {
+        return policyRepo.findByUserId(userId)
+            .map(policy -> {
+                List<Integer> thresholds = policy.getThresholds() == null
+                    ? new ArrayList<>()
+                    : new ArrayList<>(policy.getThresholds());
+                thresholds.sort(Integer::compareTo);
+                return thresholds;
+            })
+            .orElseGet(() -> new ArrayList<>(List.of(25, 50, 75, 100)));
+    }
+
+    @Transactional
+    public List<Integer> updateGoalAlertThresholds(long userId, List<Integer> requested) {
+        List<Integer> raw = requested == null ? List.of() : requested;
+
+        Set<Integer> dedup = new LinkedHashSet<>();
+        for (Integer value : raw) {
+            if (value == null) {
+                continue;
+            }
+            if (value < 1 || value > 100) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thresholds must be between 1 and 100.");
+            }
+            dedup.add(value);
+        }
+
+        List<Integer> normalized = new ArrayList<>(dedup);
+        normalized.sort(Integer::compareTo);
+
+        UserGoalThresholdPolicy policy = policyRepo.findByUserId(userId)
+            .orElseGet(() -> {
+                var p = new UserGoalThresholdPolicy();
+                p.setUser(userRepo.getReferenceById(userId));
+                p.setPolicyVersion(1);
+                p.setThresholds(new ArrayList<>());
+                return p;
+            });
+
+        List<Integer> current = policy.getThresholds() == null
+            ? new ArrayList<>()
+            : new ArrayList<>(policy.getThresholds());
+        current.sort(Integer::compareTo);
+
+        if (policy.getId() != null && current.equals(normalized)) {
+            return current;
+        }
+
+        policy.setThresholds(new ArrayList<>(normalized));
+        if (policy.getId() != null) {
+            policy.setPolicyVersion(policy.getPolicyVersion() + 1);
+        } else if (policy.getPolicyVersion() < 1) {
+            policy.setPolicyVersion(1);
+        }
+
+        policy = policyRepo.save(policy);
+
+        List<SavingsGoal> goals = goalRepo.findByUserId(userId);
+        for (SavingsGoal goal : goals) {
+            BigDecimal target = goal.getTargetAmount();
+            if (target == null || target.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            BigDecimal contributed = goal.getContributedAmount();
+            if (contributed == null) {
+                contributed = BigDecimal.ZERO;
+            }
+            BigDecimal afterRatio = contributed.divide(target, SCALE, RM);
+            createMilestoneAlertsIfCrossed(policy, userId, goal, BigDecimal.ZERO, afterRatio);
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCommit() {
+                notificationService.notifyAlertsChanged(userId);
+            }
+        });
+
+        List<Integer> result = new ArrayList<>(policy.getThresholds());
+        result.sort(Integer::compareTo);
+        return result;
     }
 
     // SavingsGoal to SavingsGoalRes

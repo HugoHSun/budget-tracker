@@ -39,6 +39,14 @@ export interface ErrorRes {
   message: string;
 }
 
+export interface GoalThresholdsRes {
+  thresholds: number[];
+}
+
+export interface UpdateGoalThresholdsReq {
+  thresholds: number[];
+}
+
 export interface CategoryCreateReq {
   name: string;
   icon?: string;
