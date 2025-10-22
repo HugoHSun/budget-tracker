@@ -29,7 +29,7 @@ const DashboardHome = ({ setActiveKey }) => {
   const queryClient = useQueryClient();
 
   const [ timeFilter, setTimeFilter ] = useState('week');
-  const { data: categories } = useCategoriesQuery();
+  const { data: categories } = useCategoriesQuery(true);
   const { data: transactions = [], isLoading, error } = useTransactionsQuery();
   const { data: savingGoals = [] } = useSavingsGoalsQuery();
   const { data: allMonthlyBudgets = [] } = useBudgetsQuery();

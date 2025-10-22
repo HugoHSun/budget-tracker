@@ -49,6 +49,7 @@ export interface CategoryRes {
   name: string;
   icon: string;
   preset: boolean;
+  isActive: boolean;
 }
 
 export interface CreateOrUpdateBudgetReq {
@@ -69,13 +70,13 @@ export interface CategoryBudgetRes {
   id: ID;
   category: CategoryRes;
   plannedAmount: number;
-  alerts: number[]; 
+  alerts: number[];
 }
 
 export interface TotalBudgetRes {
   id: ID;
   plannedAmount: number;
-  alerts: number[]; 
+  alerts: number[];
 }
 
 export interface MonthlyBudgetRes {

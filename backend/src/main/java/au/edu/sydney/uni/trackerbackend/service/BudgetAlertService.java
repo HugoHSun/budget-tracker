@@ -58,7 +58,8 @@ public class BudgetAlertService {
             category.getId(),
             category.getName(),
             category.getIcon(),
-            category.getUser() == null
+            category.getUser() == null,
+            category.isActive()
         );
     }
 

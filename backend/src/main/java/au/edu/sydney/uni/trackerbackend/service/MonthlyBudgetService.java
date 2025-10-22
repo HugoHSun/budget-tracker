@@ -91,7 +91,8 @@ public class MonthlyBudgetService {
             c.getId(),
             c.getName(),
             c.getIcon(),
-            c.getUser() == null
+            c.getUser() == null,
+            c.isActive()
         );
     }
 
@@ -287,6 +288,8 @@ public class MonthlyBudgetService {
         for (YearMonth yearMonth : userDistinctYearMonthList) {
 
             MonthlyBudget totalBudget;
+
+            //Get total budget
             var existingTotalBudget = budgetRepo.findByUserIdAndYearMonthAndCategoryIsNull(userId, yearMonth);
             if (existingTotalBudget.isPresent()) {
                 totalBudget = existingTotalBudget.get();
@@ -294,7 +297,8 @@ public class MonthlyBudgetService {
                 totalBudget = null;
             }
 
-            List<MonthlyBudget> categoryBudgets = budgetRepo.findByUserIdAndYearMonthAndCategoryIsNotNull(userId, yearMonth);
+            //Get category budgets with active budgets
+            List<MonthlyBudget> categoryBudgets = budgetRepo.findByUserIdAndYearMonthAndActiveCategory(userId, yearMonth);
 
             allMonthlyBudgets.add(toRes(yearMonth, totalBudget, categoryBudgets));
         }

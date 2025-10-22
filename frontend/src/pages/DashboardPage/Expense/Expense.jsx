@@ -6,19 +6,20 @@ import { PlusOutlined } from '@ant-design/icons';
 import TransactionService from '@/api/TransactionService'
 
 import '../Subpage.css';
-import {useQueryClient} from "@tanstack/react-query";
 import {useCategoriesQuery} from "@/queries/useCategoriesQuery";
 import { useTransactionsQuery } from "@/queries/useTransactionsQuery";
 
 export default function ExpenseManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 	const [expenseToEdit, setEditingExpense] = useState(null);
-	const queryClient = useQueryClient();
-  const { data: categories } = useCategoriesQuery();
+  const { data: categories } = useCategoriesQuery(true);
+  const activeCategories = categories?.filter(
+    (cat) => cat.isActive
+  );
 	const { data: expenses } = useTransactionsQuery();
 
 	// add/edit handler
-  const handleAddExpense = (expense) => {
+  const handleAddExpense = () => {
 		// if editing:
 		if (expenseToEdit !== null) {
 			setEditingExpense(null);
@@ -63,7 +64,7 @@ export default function ExpenseManagement() {
 					open={isModalOpen}
 					onClose={() => setIsModalOpen(false)}
 					onAdd={handleAddExpense}
-          categories={categories}
+          categories={activeCategories}
 					initialValues={expenseToEdit}
 				/>
 
@@ -77,7 +78,12 @@ export default function ExpenseManagement() {
 							key: "amount",
 							render: (value) => `$${value}`
 						},
-						{ title: "Category", dataIndex: "category", key: "category", render: (c) => c.name },
+						{ title: "Category", dataIndex: "category", key: "category", render: (c) => (
+                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 18 }}>{c.icon}</span>
+                  <span>{c.name}</span>
+                </span>),
+            },
 						{ title: "Date", dataIndex: "date", key: "date" },
 						{ title: "Notes", dataIndex: "note", key: "note" },
 						{ title: '',
