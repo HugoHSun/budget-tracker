@@ -11,17 +11,68 @@ import {
   theme,
   message,
 } from "antd";
-import { MailOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
+import { MailOutlined, LockOutlined, UserOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 
 const { Text, Title } = Typography;
+
+// Regular expressions for password validation
+const passwordRules = {
+  minLength: /.{8,}/,
+  upperCase: /[A-Z]/,
+  lowerCase: /[a-z]/,
+  number: /\d/,
+  specialChar: /[!@#$%^&*(),.?'":;{}|<>/\\\[\]]/,
+};
 
 const Signup = () => {
   const [form] = Form.useForm();
   const { register } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [password, setPassword] = useState("");
+  const [passwordStrength, setPasswordStrength] = useState({
+    minLength: false,
+    upperCase: false,
+    lowerCase: false,
+    number: false,
+    specialChar: false,
+  });
+
+  const handlePasswordChange = (e) => {
+    const newPassword = e.target.value;
+    setPassword(newPassword);
+
+    // Check each requirement
+    setPasswordStrength({
+      minLength: passwordRules.minLength.test(newPassword),
+      upperCase: passwordRules.upperCase.test(newPassword),
+      lowerCase: passwordRules.lowerCase.test(newPassword),
+      number: passwordRules.number.test(newPassword),
+      specialChar: passwordRules.specialChar.test(newPassword),
+    });
+  };
+
+  const renderChecklist = () => (
+    <ul style={{listStyleType: "none"}}>
+      <li style={{ color: passwordStrength.minLength ? "green" : "red" }}>
+        {passwordStrength.minLength ? <CheckOutlined/> : <CloseOutlined/>} Minimum 8 characters
+      </li>
+      <li style={{ color: passwordStrength.upperCase ? "green" : "red" }}>
+        {passwordStrength.upperCase ? <CheckOutlined/> : <CloseOutlined/>} At least one uppercase letter
+      </li>
+      <li style={{ color: passwordStrength.lowerCase ? "green" : "red" }}>
+        {passwordStrength.lowerCase ? <CheckOutlined/> : <CloseOutlined/>} At least one lowercase letter
+      </li>
+      <li style={{ color: passwordStrength.number ? "green" : "red" }}>
+        {passwordStrength.number ? <CheckOutlined/> : <CloseOutlined/>} At least one digit
+      </li>
+      <li style={{ color: passwordStrength.specialChar ? "green" : "red" }}>
+        {passwordStrength.specialChar ? <CheckOutlined/> : <CloseOutlined/>} At least one special character (! @ # $ % ^ & * ( ) , . ? ' " : ; &#123; &#125; | &lt; &gt; / \ [ ])
+      </li>
+    </ul>
+  );
 
   const {
     token: {
@@ -124,12 +175,38 @@ const Signup = () => {
             name="password"
             label="Password"
             rules={[
-              { required: true, message: "Please enter your password" },
-              { min: 6, message: "At least 6 characters" },
+              { required: true, message: "" },
+              {
+                validator: (_, value) => {
+                  if (!passwordStrength.minLength) {
+                    return Promise.reject("Password must be at least 8 characters.");
+                  }
+                  if (!passwordStrength.upperCase) {
+                    return Promise.reject("Password must contain at least one uppercase letter.");
+                  }
+                  if (!passwordStrength.lowerCase) {
+                    return Promise.reject("Password must contain at least one lowercase letter.");
+                  }
+                  if (!passwordStrength.number) {
+                    return Promise.reject("Password must contain at least one number.");
+                  }
+                  if (!passwordStrength.specialChar) {
+                    return Promise.reject("Password must contain at least one special character.");
+                  }
+                  return Promise.resolve();
+                },
+              },
             ]}
             hasFeedback
           >
-            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" />
+            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" value={password} onChange={handlePasswordChange}/>
+          </Form.Item>
+
+          {/* Password Strength Checklist */}
+          <Form.Item>
+            <div style={{ fontSize: "12px" }}>
+              {renderChecklist()}
+            </div>
           </Form.Item>
 
           <Form.Item
