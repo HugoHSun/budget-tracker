@@ -24,6 +24,9 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -38,44 +41,110 @@ public class SavingsGoalService {
     private static final int SCALE = 6;
     private static final RoundingMode RM = RoundingMode.HALF_UP;
 
-    private void createMilestoneAlertsIfCrossed(Long userId,
-                                                SavingsGoal goal,
-                                                BigDecimal beforeRatio,
-                                                BigDecimal afterRatio) {
+    private BigDecimal thresholdToRatio(int percent) {
+        return BigDecimal.valueOf(percent).movePointLeft(2);
+    }
+
+    private BigDecimal normaliseRatio(BigDecimal ratio) {
+        BigDecimal value = ratio == null ? BigDecimal.ZERO : ratio;
+        if (value.signum() < 0) {
+            value = BigDecimal.ZERO;
+        }
+        return value.setScale(4, RM);
+    }
+
+    private String buildGoalAlertTitle(SavingsGoal goal, int percent) {
+        if (percent >= 100) {
+            return "🏆 Goal Achieved!";
+        }
+        return "🎯 Goal Milestone Reached!";
+    }
+
+    private String buildGoalAlertMessage(SavingsGoal goal, int percent) {
+        if (percent >= 100) {
+            return "Congrats! " + goal.getName() + " is fully achieved!";
+        }
+        return goal.getName() + " reached " + percent + "% — keep going!";
+    }
+
+    private void syncGoalAlerts(Long userId,
+                                SavingsGoal goal,
+                                BigDecimal beforeRatio,
+                                BigDecimal afterRatio) {
         var policy = policyRepo.findByUserId(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Threshold policy not found for user"));
 
-        createMilestoneAlertsIfCrossed(policy, userId, goal, beforeRatio, afterRatio);
+        syncGoalAlerts(policy, goal, beforeRatio, afterRatio);
     }
 
-    private void createMilestoneAlertsIfCrossed(UserGoalThresholdPolicy policy,
-                                                Long userId,
-                                                SavingsGoal goal,
-                                                BigDecimal beforeRatio,
-                                                BigDecimal afterRatio) {
-        // detect upward crossings and insert alerts idempotently
-        for (int percent : policy.getThresholds().stream().sorted().toList()) {
-            BigDecimal thr = new BigDecimal(percent).movePointLeft(2); // 25 -> 0.25
-            if (beforeRatio.compareTo(thr) < 0 && afterRatio.compareTo(thr) >= 0) {
-                boolean exists = alertRepo.existsByUserIdAndGoalIdAndThresholdPercentAndPolicyVersion(
-                    userId, goal.getId(), percent, policy.getPolicyVersion()
-                );
-                if (!exists) {
-                    GoalAlert a = new GoalAlert();
-                    a.setUser(goal.getUser());
-                    a.setGoal(goal);
-                    a.setThresholdPercent(percent);
-                    a.setProgressRatio(afterRatio);
-                    a.setPolicyVersion(policy.getPolicyVersion());
-                    if (percent >= 100) {
-                        a.setTitle("🏆 Goal Achieved!");
-                        a.setMessage("Congrats! " + goal.getName() + " is fully achieved!");
-                    } else {
-                        a.setTitle("🎯 Goal Milestone Reached!");
-                        a.setMessage(goal.getName() + " reached " + percent + "% — keep going!");
-                    }
-                    alertRepo.save(a);
-                }
+    private void syncGoalAlerts(UserGoalThresholdPolicy policy,
+                                SavingsGoal goal,
+                                BigDecimal beforeRatio,
+                                BigDecimal afterRatio) {
+        BigDecimal before = beforeRatio == null ? BigDecimal.ZERO : beforeRatio;
+        BigDecimal after  = afterRatio == null ? BigDecimal.ZERO : afterRatio;
+
+        List<Integer> thresholdsRaw = policy.getThresholds() == null
+            ? List.of()
+            : policy.getThresholds();
+        List<Integer> thresholds = thresholdsRaw.stream().sorted().toList();
+        Set<Integer> thresholdSet = new LinkedHashSet<>(thresholds);
+        int policyVersion = policy.getPolicyVersion();
+
+        BigDecimal storedRatio = normaliseRatio(after);
+
+        List<GoalAlert> alerts = new ArrayList<>(alertRepo.findByGoalId(goal.getId()));
+        Map<Integer, GoalAlert> activeAlerts = new HashMap<>();
+
+        for (GoalAlert alert : alerts) {
+            BigDecimal thresholdRatio = thresholdToRatio(alert.getThresholdPercent());
+            boolean shouldRemove =
+                alert.getPolicyVersion() != policyVersion
+                    || !thresholdSet.contains(alert.getThresholdPercent())
+                    || after.compareTo(thresholdRatio) < 0;
+            if (shouldRemove) {
+                alertRepo.delete(alert);
+                continue;
+            }
+
+            activeAlerts.put(alert.getThresholdPercent(), alert);
+
+            if (alert.getProgressRatio() == null || alert.getProgressRatio().compareTo(storedRatio) != 0) {
+                alert.setProgressRatio(storedRatio);
+            }
+
+            String title = buildGoalAlertTitle(goal, alert.getThresholdPercent());
+            if (!Objects.equals(alert.getTitle(), title)) {
+                alert.setTitle(title);
+            }
+
+            String message = buildGoalAlertMessage(goal, alert.getThresholdPercent());
+            if (!Objects.equals(alert.getMessage(), message)) {
+                alert.setMessage(message);
+            }
+
+            if (alert.isDismissed()
+                && before.compareTo(thresholdRatio) < 0
+                && after.compareTo(thresholdRatio) >= 0) {
+                alert.setDismissed(false);
+                alert.setDismissedAt(null);
+            }
+        }
+
+        for (Integer threshold : thresholdSet) {
+            BigDecimal thresholdRatio = thresholdToRatio(threshold);
+            if (after.compareTo(thresholdRatio) >= 0 && !activeAlerts.containsKey(threshold)) {
+                GoalAlert alert = new GoalAlert();
+                alert.setUser(goal.getUser());
+                alert.setGoal(goal);
+                alert.setThresholdPercent(threshold);
+                alert.setProgressRatio(storedRatio);
+                alert.setPolicyVersion(policyVersion);
+                alert.setDismissed(false);
+                alert.setDismissedAt(null);
+                alert.setTitle(buildGoalAlertTitle(goal, threshold));
+                alert.setMessage(buildGoalAlertMessage(goal, threshold));
+                alertRepo.save(alert);
             }
         }
     }
@@ -125,6 +194,8 @@ public class SavingsGoalService {
             : new ArrayList<>(policy.getThresholds());
         current.sort(Integer::compareTo);
 
+        boolean versionBumped = false;
+
         if (policy.getId() != null && current.equals(normalized)) {
             return current;
         }
@@ -132,11 +203,16 @@ public class SavingsGoalService {
         policy.setThresholds(new ArrayList<>(normalized));
         if (policy.getId() != null) {
             policy.setPolicyVersion(policy.getPolicyVersion() + 1);
+            versionBumped = true;
         } else if (policy.getPolicyVersion() < 1) {
             policy.setPolicyVersion(1);
         }
 
         policy = policyRepo.save(policy);
+
+        if (versionBumped) {
+            alertRepo.deleteByUserId(userId);
+        }
 
         List<SavingsGoal> goals = goalRepo.findByUserId(userId);
         for (SavingsGoal goal : goals) {
@@ -149,7 +225,7 @@ public class SavingsGoalService {
                 contributed = BigDecimal.ZERO;
             }
             BigDecimal afterRatio = contributed.divide(target, SCALE, RM);
-            createMilestoneAlertsIfCrossed(policy, userId, goal, BigDecimal.ZERO, afterRatio);
+            syncGoalAlerts(policy, goal, BigDecimal.ZERO, afterRatio);
         }
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -260,7 +336,7 @@ public class SavingsGoalService {
         BigDecimal afterRatio = contributed.divide(targetAmount, SCALE, RM);
 
         // Create alerts if any thresholds were crossed due to target change
-        createMilestoneAlertsIfCrossed(userId, goal, beforeRatio, afterRatio);
+        syncGoalAlerts(userId, goal, beforeRatio, afterRatio);
 
         // WS fan-out after commit (both goals and alerts)
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -317,7 +393,7 @@ public class SavingsGoalService {
         BigDecimal afterRatio  = newContributedAmount.divide(target, SCALE, RM);
 
         // 5) Create alerts idempotently (unique per user+goal+threshold+policyVersion)
-        createMilestoneAlertsIfCrossed(userId, goal, beforeRatio, afterRatio);
+        syncGoalAlerts(userId, goal, beforeRatio, afterRatio);
 
         // 6) After COMMIT: fan-out small WS messages.
         // Use afterCommit to avoid ghost pushes on rollback
