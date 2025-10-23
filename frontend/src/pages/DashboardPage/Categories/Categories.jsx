@@ -1,48 +1,82 @@
 import React, { useState } from 'react';
-import { Button, Layout, Row, Col } from 'antd';
+import { Button, Layout, Row, Col, message, Spin } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import CategoryList from './CategoryList';
 import CategoryModal from './CategoryModal';
+import CategoryService from '@/api/CategoryService';
+import { useCategoriesQuery, categoriesKey } from '@/queries/useCategoriesQuery';
 import '../Subpage.css';
 
 
 const Categories = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
+  const queryClient = useQueryClient();
 
+  // Fetch categories from backend
+  const { data: categories = [], isLoading, error } = useCategoriesQuery();
 
-  // Mock predefined categories - later fetch from API
-  const predefinedCategories = [
-    { id: 1, name: 'Bills', icon: '💰', isPreset: true },
-    { id: 2, name: 'Groceries', icon: '🛒', isPreset: true },
-    { id: 3, name: 'Transport', icon: '🚗', isPreset: true },
-  ];
+  // Create category mutation
+  const createMutation = useMutation({
+    mutationFn: (categoryData) => CategoryService.create(categoryData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: categoriesKey });
+      message.success('Category created successfully');
+      setModalOpen(false);
+      setEditingCategory(null);
+    },
+    onError: (error) => {
+      message.error(`Failed to create category: ${error.message}`);
+    },
+  });
 
+  // Delete category mutation
+  const deleteMutation = useMutation({
+    mutationFn: (categoryId) => CategoryService.remove(categoryId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: categoriesKey });
+      message.success('Category deleted successfully');
+    },
+    onError: (error) => {
+      message.error(`Failed to delete category: ${error.message}`);
+    },
+  });
 
-  // Mock custom categories - later fetch from API
-  const [customCategories, setCustomCategories] = useState([
-    { id: 4, name: 'Entertainment', icon: '🎬', isPreset: false },
-    { id: 5, name: 'Shopping', icon: '🛍️', isPreset: false },
-  ]);
-
+  // Separate predefined and custom categories
+  const predefinedCategories = categories.filter(c => c.preset) || [];
+  const customCategories = categories.filter(c => !c.preset) || [];
 
   const handleSave = (category) => {
-    if (editingCategory) {
-      setCustomCategories(prev =>
-        prev.map(c => c.id === editingCategory.id ? {...category, id: c.id} : c)
-      );
-    } else {
-      setCustomCategories(prev => [...prev, {...category, id: Date.now()}]);
-    }
-    setModalOpen(false);
-    setEditingCategory(null);
+    // Note: Backend doesn't support editing, only create/reactivate
+    // If editingCategory exists, we're essentially creating with the same name (reactivating)
+    createMutation.mutate({
+      name: category.name,
+      icon: category.icon,
+    });
   };
-
 
   const handleDelete = (categoryId) => {
-    // TODO: Check if category is used in active budgets
-    setCustomCategories(prev => prev.filter(c => c.id !== categoryId));
+    deleteMutation.mutate(categoryId);
   };
+
+  if (isLoading) {
+    return (
+      <Layout className="subpageLayout" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
+        <Spin size="large" tip="Loading categories..." />
+      </Layout>
+    );
+  }
+
+  if (error) {
+    return (
+      <Layout className="subpageLayout">
+        <div style={{ color: 'red', textAlign: 'center' }}>
+          Error loading categories: {error.message}
+        </div>
+      </Layout>
+    );
+  }
 
 
   return (

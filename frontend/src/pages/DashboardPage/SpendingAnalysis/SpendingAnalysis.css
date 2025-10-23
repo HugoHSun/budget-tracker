@@ -1,0 +1,45 @@
+.spending-select .ant-select-selector {
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+
+.spending-select .ant-select-selection-item,
+.spending-select .ant-select-selection-placeholder {
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+.spending-select .ant-select-arrow {
+  pointer-events: none;
+}
+
+.analysis-page-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  padding: 1rem 0;
+}
+
+.analysis-chart-container {
+  flex: 1 1 65%;
+  min-width: 400px;
+  max-width: 900px;
+}
+
+.analysis-settings-sidebar {
+  flex: 0 0 300px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  background: #ffffff10;
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
