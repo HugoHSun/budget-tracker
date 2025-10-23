@@ -44,12 +44,12 @@ class SimpleCategoryControllerUnitTest {
         // Given
         long userId = 123L;
         List<CategoryRes> mockCategories = Arrays.asList(
-                new CategoryRes(1L, "Food", "🍔", false),
-                new CategoryRes(2L, "Transport", "🚗", true));
+                new CategoryRes(1L, "Food", "🍔", false, true),
+                new CategoryRes(2L, "Transport", "🚗", true, true));
         when(categoryRepository.findVisibleActiveCategoryViews(userId)).thenReturn(mockCategories);
 
         // When
-        ResponseEntity<List<CategoryRes>> response = categoryController.getAllCategories(userId);
+        ResponseEntity<List<CategoryRes>> response = categoryController.getAllCategories(userId, false);
 
         // Then
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -66,7 +66,7 @@ class SimpleCategoryControllerUnitTest {
         when(categoryRepository.findVisibleActiveCategoryViews(userId)).thenReturn(emptyCategories);
 
         // When
-        ResponseEntity<List<CategoryRes>> response = categoryController.getAllCategories(userId);
+        ResponseEntity<List<CategoryRes>> response = categoryController.getAllCategories(userId, false);
 
         // Then
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -81,7 +81,7 @@ class SimpleCategoryControllerUnitTest {
         Long userId = 789L;
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Groceries", "🛒");
 
-        CategoryRes mockCategory = new CategoryRes(1L, "Groceries", "🛒", false);
+        CategoryRes mockCategory = new CategoryRes(1L, "Groceries", "🛒", false, true);
         when(categoryService.createOrReactivate(userId, request.name(), request.icon()))
                 .thenReturn(mockCategory);
 
@@ -102,12 +102,12 @@ class SimpleCategoryControllerUnitTest {
         Long categoryId = 456L;
 
         // When
-        ResponseEntity<Void> response = categoryController.deactivate(userId, categoryId);
+        ResponseEntity<Void> response = categoryController.toggleActiveStatus(userId, categoryId, false);
 
         // Then
         assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
         assertNull(response.getBody());
-        verify(categoryService).deactivate(userId, categoryId);
+        verify(categoryService).toggleActiveStatus(userId, categoryId, false);
     }
 
     @Test
@@ -133,7 +133,7 @@ class SimpleCategoryControllerUnitTest {
         boolean preset = true;
 
         // When
-        CategoryRes categoryRes = new CategoryRes(id, name, icon, preset);
+        CategoryRes categoryRes = new CategoryRes(id, name, icon, preset, true);
 
         // Then
         assertEquals(id, categoryRes.id());
@@ -160,10 +160,10 @@ class SimpleCategoryControllerUnitTest {
         // Test individual user IDs separately
         long userId1 = 1L;
         List<CategoryRes> mockCategories1 = Arrays.asList(
-                new CategoryRes(1L, "Food " + userId1, "🍔", false));
+                new CategoryRes(1L, "Food " + userId1, "🍔", false, true));
         when(categoryRepository.findVisibleActiveCategoryViews(userId1)).thenReturn(mockCategories1);
 
-        ResponseEntity<List<CategoryRes>> response1 = categoryController.getAllCategories(userId1);
+        ResponseEntity<List<CategoryRes>> response1 = categoryController.getAllCategories(userId1, false);
         assertEquals(HttpStatus.OK, response1.getStatusCode());
         assertEquals(1, response1.getBody().size());
         assertTrue(response1.getBody().get(0).name().contains(String.valueOf(userId1)));
@@ -177,7 +177,7 @@ class SimpleCategoryControllerUnitTest {
 
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Music", icon);
 
-        CategoryRes mockCategory = new CategoryRes(1L, "Music", icon, false);
+        CategoryRes mockCategory = new CategoryRes(1L, "Music", icon, false, true);
         when(categoryService.createOrReactivate(userId, request.name(), request.icon()))
                 .thenReturn(mockCategory);
 
@@ -192,10 +192,10 @@ class SimpleCategoryControllerUnitTest {
         Long userId = 888L;
         Long categoryId = 999L;
 
-        ResponseEntity<Void> response = categoryController.deactivate(userId, categoryId);
+        ResponseEntity<Void> response = categoryController.toggleActiveStatus(userId, categoryId, false);
         assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
         assertNull(response.getBody());
-        verify(categoryService).deactivate(userId, categoryId);
+        verify(categoryService).toggleActiveStatus(userId, categoryId, false);
     }
 
     @Test
@@ -225,7 +225,7 @@ class SimpleCategoryControllerUnitTest {
         String longName = "A".repeat(50);
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq(longName, "📝");
 
-        CategoryRes mockCategory = new CategoryRes(1L, longName, "📝", false);
+        CategoryRes mockCategory = new CategoryRes(1L, longName, "📝", false, true);
         when(categoryService.createOrReactivate(userId, request.name(), request.icon()))
                 .thenReturn(mockCategory);
 
@@ -245,7 +245,7 @@ class SimpleCategoryControllerUnitTest {
         String specialName = "Special & Chars! @#$%";
         CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq(specialName, "⭐");
 
-        CategoryRes mockCategory = new CategoryRes(1L, specialName, "⭐", false);
+        CategoryRes mockCategory = new CategoryRes(1L, specialName, "⭐", false, true);
         when(categoryService.createOrReactivate(userId, request.name(), request.icon()))
                 .thenReturn(mockCategory);
 
@@ -270,7 +270,7 @@ class SimpleCategoryControllerUnitTest {
         for (Object[] data : categoryData) {
             // When
             CategoryRes categoryRes = new CategoryRes((Long) data[0], (String) data[1], (String) data[2],
-                    (Boolean) data[3]);
+                    (Boolean) data[3], true);
 
             // Then
             assertEquals(data[0], categoryRes.id());
@@ -295,8 +295,8 @@ class SimpleCategoryControllerUnitTest {
     @Test
     void testCategoryResPresetField() {
         // Test preset field specifically
-        CategoryRes presetCategory = new CategoryRes(1L, "Preset Category", "📋", true);
-        CategoryRes userCategory = new CategoryRes(2L, "User Category", "👤", false);
+        CategoryRes presetCategory = new CategoryRes(1L, "Preset Category", "📋", true, true);
+        CategoryRes userCategory = new CategoryRes(2L, "User Category", "👤", false, true);
 
         assertTrue(presetCategory.preset());
         assertFalse(userCategory.preset());

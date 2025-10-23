@@ -1,6 +1,7 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.model.User;
+import au.edu.sydney.uni.trackerbackend.repository.UserGoalThresholdPolicyRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
 import au.edu.sydney.uni.trackerbackend.security.AuthUser;
 import au.edu.sydney.uni.trackerbackend.security.JwtService;
@@ -333,12 +334,13 @@ class SimpleAuthControllerUnitTest {
     void testAuthControllerConstructor() {
         // Given
         UserRepository userRepo = mock(UserRepository.class);
+        UserGoalThresholdPolicyRepository policyRepo = mock(UserGoalThresholdPolicyRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         AuthenticationManager authManager = mock(AuthenticationManager.class);
         JwtService jwtService = mock(JwtService.class);
 
         // When
-        AuthController controller = new AuthController(userRepo, passwordEncoder, authManager, jwtService);
+        AuthController controller = new AuthController(userRepo, policyRepo, passwordEncoder, authManager, jwtService);
 
         // Then
         assertNotNull(controller);

@@ -14,7 +14,7 @@ class CategoryResTest {
         boolean preset = true;
 
         // When
-        CategoryRes categoryRes = new CategoryRes(id, name, icon, preset);
+        CategoryRes categoryRes = new CategoryRes(id, name, icon, preset, true);
 
         // Then
         assertEquals(id, categoryRes.id());
@@ -32,7 +32,7 @@ class CategoryResTest {
         boolean preset = false;
 
         // When
-        CategoryRes categoryRes = new CategoryRes(id, name, icon, preset);
+        CategoryRes categoryRes = new CategoryRes(id, name, icon, preset, true);
 
         // Then
         assertEquals(id, categoryRes.id());
@@ -44,8 +44,8 @@ class CategoryResTest {
     @Test
     void testCategoryResEquality() {
         // Given
-        CategoryRes categoryRes1 = new CategoryRes(1L, "Food", "🍕", true);
-        CategoryRes categoryRes2 = new CategoryRes(1L, "Food", "🍕", true);
+        CategoryRes categoryRes1 = new CategoryRes(1L, "Food", "🍕", true, true);
+        CategoryRes categoryRes2 = new CategoryRes(1L, "Food", "🍕", true, true);
 
         // Then
         assertEquals(categoryRes1, categoryRes2);
@@ -55,8 +55,8 @@ class CategoryResTest {
     @Test
     void testCategoryResInequality() {
         // Given
-        CategoryRes categoryRes1 = new CategoryRes(1L, "Food", "🍕", true);
-        CategoryRes categoryRes2 = new CategoryRes(2L, "Transportation", "🚗", false);
+        CategoryRes categoryRes1 = new CategoryRes(1L, "Food", "🍕", true, true);
+        CategoryRes categoryRes2 = new CategoryRes(2L, "Transportation", "🚗", false, true);
 
         // Then
         assertNotEquals(categoryRes1, categoryRes2);

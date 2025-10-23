@@ -43,7 +43,7 @@ class SimpleCategoryControllerTest {
     @WithMockUser(username = "testuser", authorities = { "USER" })
     void testGetAllCategories() throws Exception {
         // Given
-        CategoryRes category = new CategoryRes(1L, "Food", "🍔", true);
+        CategoryRes category = new CategoryRes(1L, "Food", "🍔", true, true);
         List<CategoryRes> categories = Arrays.asList(category);
 
         when(categoryRepository.findVisibleActiveCategoryViews(anyLong())).thenReturn(categories);

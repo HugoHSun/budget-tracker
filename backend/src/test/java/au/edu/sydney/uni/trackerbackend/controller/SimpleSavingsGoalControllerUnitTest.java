@@ -1,6 +1,7 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.SavingsGoalRes;
+import au.edu.sydney.uni.trackerbackend.service.GoalAlertService;
 import au.edu.sydney.uni.trackerbackend.service.SavingsGoalService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -326,9 +327,10 @@ class SimpleSavingsGoalControllerUnitTest {
     void testSavingsGoalControllerConstructor() {
         // Given
         SavingsGoalService service = mock(SavingsGoalService.class);
+        GoalAlertService alertService = mock(GoalAlertService.class);
 
         // When
-        SavingsGoalController controller = new SavingsGoalController(service);
+        SavingsGoalController controller = new SavingsGoalController(service, alertService);
 
         // Then
         assertNotNull(controller);

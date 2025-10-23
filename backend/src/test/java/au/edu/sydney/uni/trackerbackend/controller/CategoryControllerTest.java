@@ -44,8 +44,8 @@ class CategoryControllerTest {
         void testGetAllCategories() throws Exception {
                 // Given
                 List<CategoryRes> categories = Arrays.asList(
-                                new CategoryRes(1L, "Food", "🍕", false),
-                                new CategoryRes(2L, "Transportation", "🚗", true));
+                                new CategoryRes(1L, "Food", "🍕", false, true),
+                                new CategoryRes(2L, "Transportation", "🚗", true, true));
                 when(categoryRepository.findVisibleActiveCategoryViews(anyLong())).thenReturn(categories);
 
                 // when and then
@@ -67,7 +67,7 @@ class CategoryControllerTest {
                 // Given
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Entertainment",
                                 "🎬");
-                CategoryRes response = new CategoryRes(3L, "Entertainment", "🎬", false);
+                CategoryRes response = new CategoryRes(3L, "Entertainment", "🎬", false, true);
 
                 when(categoryService.createOrReactivate(anyLong(), eq("Entertainment"), eq("🎬")))
                                 .thenReturn(response);
@@ -105,7 +105,7 @@ class CategoryControllerTest {
         void testCreateCategoryWithNullIcon() throws Exception {
                 // Given
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Health", null);
-                CategoryRes response = new CategoryRes(4L, "Health", null, false);
+                CategoryRes response = new CategoryRes(4L, "Health", null, false, true);
 
                 when(categoryService.createOrReactivate(anyLong(), eq("Health"), isNull()))
                                 .thenReturn(response);
@@ -126,15 +126,17 @@ class CategoryControllerTest {
         void testDeactivateCategory() throws Exception {
                 // Given
                 Long categoryId = 1L;
-                doNothing().when(categoryService).deactivate(anyLong(), eq(categoryId));
+                doNothing().when(categoryService).toggleActiveStatus(anyLong(), eq(categoryId), eq(false));
 
                 // when and then
-                mockMvc.perform(delete("/api/categories/{id}", categoryId)
+                mockMvc.perform(put("/api/categories/toggle/{id}", categoryId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("false")
                                 .with(csrf())
                                 .with(user("testuser")))
                                 .andExpect(status().isNoContent());
 
-                verify(categoryService).deactivate(anyLong(), eq(categoryId));
+                verify(categoryService).toggleActiveStatus(anyLong(), eq(categoryId), eq(false));
         }
 
         @Test
@@ -258,15 +260,17 @@ class CategoryControllerTest {
                 // Given
                 Long categoryId = 1L;
                 doThrow(new RuntimeException("Service error"))
-                                .when(categoryService).deactivate(anyLong(), eq(categoryId));
+                                .when(categoryService).toggleActiveStatus(anyLong(), eq(categoryId), eq(false));
 
                 // when and then
-                mockMvc.perform(delete("/api/categories/{id}", categoryId)
+                mockMvc.perform(put("/api/categories/toggle/{id}", categoryId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("false")
                                 .with(csrf())
                                 .with(user("testuser")))
                                 .andExpect(status().isInternalServerError());
 
-                verify(categoryService).deactivate(anyLong(), eq(categoryId));
+                verify(categoryService).toggleActiveStatus(anyLong(), eq(categoryId), eq(false));
         }
 
         @Test
@@ -289,7 +293,7 @@ class CategoryControllerTest {
                 // Given
                 CategoryController.CategoryCreateReq request = new CategoryController.CategoryCreateReq("Transport",
                                 "");
-                CategoryRes response = new CategoryRes(5L, "Transport", "", false);
+                CategoryRes response = new CategoryRes(5L, "Transport", "", false, true);
 
                 when(categoryService.createOrReactivate(anyLong(), eq("Transport"), eq("")))
                                 .thenReturn(response);
@@ -316,12 +320,14 @@ class CategoryControllerTest {
                 String invalidId = "invalid";
 
                 // when and then
-                mockMvc.perform(delete("/api/categories/{id}", invalidId)
+                mockMvc.perform(put("/api/categories/toggle/{id}", invalidId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("false")
                                 .with(csrf())
                                 .with(user("testuser")))
                                 .andExpect(status().isBadRequest());
 
-                verify(categoryService, never()).deactivate(anyLong(), anyLong());
+                verify(categoryService, never()).toggleActiveStatus(anyLong(), anyLong(), anyBoolean());
         }
 
 }
