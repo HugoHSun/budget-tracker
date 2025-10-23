@@ -1,0 +1,94 @@
+.settings-session-heading {
+  font-size: 25px;
+  margin-top: 40px;
+}
+
+.category-management-container {
+  margin-left: 40px;
+}
+
+.category-edit-button {
+  color: #1677ff;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.plus-button {
+  border: none;
+  font-size: 28px;
+  color: #1890ff;
+  padding: 0;
+  width: auto;
+  height: auto;
+}
+
+.plus-button:hover {
+  color: #474242;
+}
+
+.categories-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding-left: 4px; /* optional subtle indent */
+}
+
+.active-cat-text{
+  color: darkcyan;
+}
+
+.archived-cat-text{
+  color: lightsalmon;
+}
+
+.category-card {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #fafafa;
+  border-radius: 17px;
+  padding: 4px 10px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.category-icon {
+  font-size: 1.2em;
+  margin-right: 10px;
+}
+
+.category-name {
+  font-size: 20px;
+  margin-right: 10px;
+}
+
+.category-deactivate {
+  /*opacity: 85%;*/
+  font-size: 1.3em;
+  color: #1677ff;
+}
+
+.category-deactivate:hover {
+  color: #4d5459;
+}
+
+.icon-picker {
+  font-size: 24px;
+  cursor: pointer;
+  margin-left: 0;
+  margin-bottom: 24px;
+}
+
+.no-cat-text {
+  margin-left: 5px;
+  margin-right: 10px;
+}
+
+.logout-button{
+  margin-left: 40px;
+  margin-top: 40px;
+}

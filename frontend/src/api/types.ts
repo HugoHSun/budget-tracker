@@ -49,4 +49,40 @@ export interface CategoryRes {
   name: string;
   icon: string;
   preset: boolean;
+  isActive: boolean;
 }
+
+export interface CreateOrUpdateBudgetReq {
+  categoryId?: ID; // Omit for total budget
+  plannedAmount: number;
+  yearMonth: string; // Format: 'YYYY-MM'
+  alerts: number[]; // Alert thresholds as percentages (e.g., [50, 75, 90]
+}
+
+export interface BudgetCheckResponse {
+  exists: boolean;
+  existingBudgetId?: ID; // Present if exists=true
+  existingPlannedAmount?: number; // Present if exists=true
+  existingAlerts?: number[]; // Present if exists=true
+}
+
+export interface CategoryBudgetRes {
+  id: ID;
+  category: CategoryRes;
+  plannedAmount: number;
+  alerts: number[];
+}
+
+export interface TotalBudgetRes {
+  id: ID;
+  plannedAmount: number;
+  alerts: number[];
+}
+
+export interface MonthlyBudgetRes {
+  yearMonth: string; // Format: 'YYYY-MM'
+  totalBudget: TotalBudgetRes | null;
+  categoryBudgetsList: CategoryBudgetRes[];
+}
+
+export type Budget = TotalBudgetRes | CategoryBudgetRes;

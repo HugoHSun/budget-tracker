@@ -7,6 +7,7 @@ import { IoIosInfinite } from "react-icons/io";
 
 import GoalFormModal from './GoalFormModal';
 import ContributeGoalModal from './ContributeGoalModal';
+import "../Subpage.css";
 import './SavingGoals.css';
 
 import SavingsGoalsService from '@/api/SavingsGoalsService';

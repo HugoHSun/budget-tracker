@@ -9,7 +9,7 @@ import {
   SettingOutlined,
   DollarOutlined,
   AreaChartOutlined,
-  LogoutOutlined
+  LogoutOutlined,
 } from '@ant-design/icons';
 import { Button, Layout, Menu, theme } from 'antd';
 const { Header, Sider, Content } = Layout;
@@ -22,12 +22,14 @@ import AppLogo from '../../components/AppLogo/AppLogo.jsx';
 import ExpenseManagement from './Expense/Expense.jsx';
 import BudgetPage from './Budget/BudgetPage';
 import Categories from './Categories/Categories';
+import Settings from './Settings/Settings.jsx';
 import {useAuth} from "@/auth/AuthProvider.js";
 import {useNavigate} from "react-router-dom";
 import {useQueryClient} from "@tanstack/react-query";
 import {prefetchCategories} from "@/queries/useCategoriesQuery.js";
 import {prefetchTransactions} from "@/queries/useTransactionsQuery.js";
 import {prefetchSavingsGoals} from "@/queries/useSavingsGoalsQuery.js";
+import Notifications from './Notifications';
 
 // adapted from https://ant.design/components/layout
 const Dashboard = () => {
@@ -62,8 +64,7 @@ const Dashboard = () => {
     { key: '3', component: <h2>Spending Analysis Page (to be implemented)</h2> },
     { key: '4', component: <BudgetPage /> },
     { key: '5', component: <SavingGoals /> },
-    { key: '6', component: <h2>Settings Page (to be implemented)</h2> },
-    { key: '7', component: <Categories /> },
+    { key: '6', component: <Settings /> },
   ];
 
 
@@ -108,11 +109,6 @@ const Dashboard = () => {
               icon: <SettingOutlined />,
               label: 'Setting',
             },
-            {
-              key: '7',
-              icon: <MdCategory />,
-              label: 'Categories',
-            },
           ]}
         />
       </Sider>
@@ -143,16 +139,18 @@ const Dashboard = () => {
           </div>
 
           {/* Right side: logout */}
-          <div style={{ marginRight: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", marginRight: 10 }}>
+            <Notifications />
             <Button
               type="text"
               icon={<LogoutOutlined />}
               onClick={handleLogout}
-              style={{ fontSize: "16px" }}
+              style={{ fontSize: "16px", marginLeft: 16 }}
             >
               Logout
             </Button>
           </div>
+
         </Header>
         <Content
           style={{

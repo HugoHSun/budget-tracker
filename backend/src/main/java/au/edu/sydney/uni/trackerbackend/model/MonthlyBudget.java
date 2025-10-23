@@ -12,6 +12,15 @@ import java.util.List;
 
 @Entity
 @Getter @Setter @NoArgsConstructor
+@Table(
+    name="monthly_budget",
+    uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"user_id", "year_month", "category_id"})
+    },
+    indexes = {
+        @Index(name = "idx_user_year_month_category", columnList = "user_id,year_month,category_id")
+    }
+)
 public class MonthlyBudget extends BaseModel {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
