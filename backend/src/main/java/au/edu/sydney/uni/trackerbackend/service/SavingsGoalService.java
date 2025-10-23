@@ -225,6 +225,10 @@ public class SavingsGoalService {
                 contributed = BigDecimal.ZERO;
             }
             BigDecimal afterRatio = contributed.divide(target, SCALE, RM);
+            if (versionBumped && afterRatio.compareTo(BigDecimal.ONE) >= 0) {
+                // Completed goals should not recreate historical alerts after a policy update
+                continue;
+            }
             syncGoalAlerts(policy, goal, BigDecimal.ZERO, afterRatio);
         }
 
