@@ -35,8 +35,7 @@ export const authService = {
 
   async logout(): Promise<void> {
     try {
-      console.log("Logging out");
-      // await api.post("/auth/logout");
+      await api.post("/auth/logout");
     } finally {
       setAccessToken(null);
     }

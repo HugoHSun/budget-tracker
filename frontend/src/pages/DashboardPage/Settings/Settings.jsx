@@ -5,6 +5,7 @@ import {useNavigate} from "react-router-dom";
 
 //Components:
 import CategoryManagement from "@/pages/DashboardPage/Settings/Categories/CategoryManagement.jsx";
+import GoalThresholdSettings from "@/pages/DashboardPage/Settings/GoalThresholdSettings";
 
 export default function Settings() {
   const { logout } = useAuth();
@@ -23,6 +24,9 @@ export default function Settings() {
             <h2 style={{ margin: 0}}>⚙️ Settings</h2>
           </Col>
         </Row>
+
+        { /* Goal alert thresholds */ }
+        <GoalThresholdSettings />
 
         { /* Category Management */ }
         <CategoryManagement />

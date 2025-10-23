@@ -33,4 +33,10 @@ public interface GoalAlertRepository extends JpaRepository<GoalAlert, Long> {
                              @Param("now") Instant now);
 
     boolean existsByIdAndUserId(long id, long userId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from GoalAlert a where a.user.id = :userId")
+    int deleteByUserId(@Param("userId") long userId);
+
+    List<GoalAlert> findByGoalId(Long goalId);
 }
