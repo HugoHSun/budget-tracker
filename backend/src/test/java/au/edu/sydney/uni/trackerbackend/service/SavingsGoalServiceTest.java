@@ -31,6 +31,206 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SavingsGoalServiceTest {
+    // --- Coverage Boost: syncGoalAlerts missed branches ---
+    @Test
+    void testSyncGoalAlerts_RemovesAlertOnPolicyVersionMismatch() throws Exception {
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25, 50, 100));
+        when(policy.getPolicyVersion()).thenReturn(2);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        lenient().when(alert.getThresholdPercent()).thenReturn(25);
+        lenient().when(alert.getPolicyVersion()).thenReturn(1); // mismatch
+        lenient().when(alert.getProgressRatio()).thenReturn(BigDecimal.ZERO);
+        lenient().when(alert.getTitle()).thenReturn("title");
+        lenient().when(alert.getMessage()).thenReturn("msg");
+        lenient().when(alert.isDismissed()).thenReturn(false);
+        lenient().when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of(alert));
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+        verify(goalAlertRepository).delete(alert);
+    }
+
+    @Test
+    void testSyncGoalAlerts_RemovesAlertOnThresholdNotPresent() throws Exception {
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(50, 100)); // 25 missing
+        when(policy.getPolicyVersion()).thenReturn(1);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        lenient().when(alert.getThresholdPercent()).thenReturn(25);
+        lenient().when(alert.getPolicyVersion()).thenReturn(1);
+        lenient().when(alert.getProgressRatio()).thenReturn(BigDecimal.ZERO);
+        lenient().when(alert.getTitle()).thenReturn("title");
+        lenient().when(alert.getMessage()).thenReturn("msg");
+        lenient().when(alert.isDismissed()).thenReturn(false);
+        lenient().when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of(alert));
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+        verify(goalAlertRepository).delete(alert);
+    }
+
+    @Test
+    void testSyncGoalAlerts_RemovesAlertOnAfterBelowThreshold() throws Exception {
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25, 50, 100));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        lenient().when(alert.getThresholdPercent()).thenReturn(25);
+        lenient().when(alert.getPolicyVersion()).thenReturn(1);
+        lenient().when(alert.getProgressRatio()).thenReturn(BigDecimal.ZERO);
+        lenient().when(alert.getTitle()).thenReturn("title");
+        lenient().when(alert.getMessage()).thenReturn("msg");
+        lenient().when(alert.isDismissed()).thenReturn(false);
+        lenient().when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of(alert));
+        // after = 0.1, threshold = 0.25
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("0.0"), new BigDecimal("0.1"));
+        verify(goalAlertRepository).delete(alert);
+    }
+
+    @Test
+    void testSyncGoalAlerts_AlertFieldNoUpdateBranches() throws Exception {
+        // Covers branches where alert fields are already correct (no update)
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        lenient().when(alert.getThresholdPercent()).thenReturn(25);
+        lenient().when(alert.getPolicyVersion()).thenReturn(1);
+        lenient().when(alert.getProgressRatio()).thenReturn(new BigDecimal("1.0"));
+        lenient().when(alert.getTitle()).thenReturn("🏆 Goal Achieved!");
+        lenient().when(alert.getMessage()).thenReturn("You have fully achieved your savings goal!");
+        lenient().when(alert.isDismissed()).thenReturn(false);
+        lenient().when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of(alert));
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("1.0"), new BigDecimal("1.0"));
+        // No set* methods should be called
+        verify(alert, never()).setProgressRatio(any());
+        verify(alert, never()).setTitle(any());
+        verify(alert, never()).setMessage(any());
+    }
+
+    @Test
+    void testUpdateGoalAlertThresholds_AllInvalidValues() {
+        var policy = new au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy();
+        policy.setPolicyVersion(1);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        when(userRepository.getReferenceById(anyLong())).thenReturn(testUser);
+        when(userGoalThresholdPolicyRepository.save(any())).thenReturn(policy);
+        when(savingsGoalRepository.findByUserId(anyLong())).thenReturn(List.of());
+        when(goalAlertRepository.deleteByUserId(anyLong())).thenReturn(0);
+        try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            mockTxManager.when(TransactionSynchronizationManager::isSynchronizationActive).thenReturn(true);
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> savingsGoalService.updateGoalAlertThresholds(1L, List.of(0, 101, null)));
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        }
+    }
+
+    @Test
+    void testSyncGoalAlerts_UpdatesAlertFields() throws Exception {
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        when(alert.getThresholdPercent()).thenReturn(25);
+        when(alert.getPolicyVersion()).thenReturn(1);
+        when(alert.getProgressRatio()).thenReturn(null);
+        when(alert.getTitle()).thenReturn("oldTitle");
+        when(alert.getMessage()).thenReturn("oldMsg");
+        when(alert.isDismissed()).thenReturn(false);
+        when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of(alert));
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+        verify(alert).setProgressRatio(any());
+        verify(alert).setTitle(any());
+        verify(alert).setMessage(any());
+    }
+
+    @Test
+    void testSyncGoalAlerts_ReactivatesDismissedAlert() throws Exception {
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        when(alert.getThresholdPercent()).thenReturn(25);
+        when(alert.getPolicyVersion()).thenReturn(1);
+        when(alert.getProgressRatio()).thenReturn(BigDecimal.ZERO);
+        when(alert.getTitle()).thenReturn("title");
+        when(alert.getMessage()).thenReturn("msg");
+        when(alert.isDismissed()).thenReturn(true);
+        // before < threshold, after >= threshold
+        when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of(alert));
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+        verify(alert).setDismissed(false);
+        verify(alert).setDismissedAt(null);
+    }
+
+    @Test
+    void testSyncGoalAlerts_CreatesNewAlert() throws Exception {
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(1L);
+        when(goal.getUser()).thenReturn(mock(User.class));
+        when(goalAlertRepository.findByGoalId(1L)).thenReturn(List.of());
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, policy, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+        verify(goalAlertRepository).save(any());
+    }
+
+    // --- Coverage Boost: updateGoalAlertThresholds missed branches ---
+    @Test
+    void testUpdateGoalAlertThresholds_DuplicateAndSort() {
+        var policy = new au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy();
+        policy.setPolicyVersion(1);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        when(userRepository.getReferenceById(anyLong())).thenReturn(testUser);
+        when(userGoalThresholdPolicyRepository.save(any())).thenReturn(policy);
+        when(savingsGoalRepository.findByUserId(anyLong())).thenReturn(List.of());
+        when(goalAlertRepository.deleteByUserId(anyLong())).thenReturn(0);
+        try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            mockTxManager.when(TransactionSynchronizationManager::isSynchronizationActive).thenReturn(true);
+            List<Integer> result = savingsGoalService.updateGoalAlertThresholds(1L, List.of(10, 20, 10, 30));
+            assertEquals(List.of(10, 20, 30), result);
+        }
+    }
     // --- Coverage Boost: TransactionSynchronization and edge cases ---
 
     @Test
@@ -272,8 +472,7 @@ class SavingsGoalServiceTest {
         Long userId = 1L;
         Long goalId = 1L;
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
-        lenient().when(userGoalThresholdPolicyRepository.findByUserId(anyLong()))
-                .thenReturn(Optional.of(mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class)));
+        // No stubbing needed
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", null,
                         LocalDate.now().plusDays(1)));
@@ -285,8 +484,7 @@ class SavingsGoalServiceTest {
         Long userId = 1L;
         Long goalId = 1L;
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
-        lenient().when(userGoalThresholdPolicyRepository.findByUserId(anyLong()))
-                .thenReturn(Optional.of(mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class)));
+        // No stubbing needed
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", new BigDecimal("0.5"),
                         LocalDate.now().plusDays(1)));
@@ -298,8 +496,7 @@ class SavingsGoalServiceTest {
         Long userId = 1L;
         Long goalId = 1L;
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
-        lenient().when(userGoalThresholdPolicyRepository.findByUserId(anyLong()))
-                .thenReturn(Optional.of(mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class)));
+        // No stubbing needed
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", new BigDecimal("1000"),
                         LocalDate.now().minusDays(1)));
@@ -312,8 +509,7 @@ class SavingsGoalServiceTest {
         Long goalId = 1L;
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
         when(savingsGoalRepository.save(any())).thenReturn(testGoal);
-        lenient().when(userGoalThresholdPolicyRepository.findByUserId(anyLong()))
-                .thenReturn(Optional.of(mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class)));
+        // No stubbing needed
         try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
                 TransactionSynchronizationManager.class)) {
             SavingsGoalRes res = savingsGoalService.updateSavingsGoal(userId, goalId, null, null,
@@ -341,8 +537,7 @@ class SavingsGoalServiceTest {
         when(goal.getCreatedAt()).thenReturn(java.time.Instant.now());
         when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(goal));
         when(savingsGoalRepository.save(any())).thenReturn(goal);
-        lenient().when(userGoalThresholdPolicyRepository.findByUserId(anyLong()))
-                .thenReturn(Optional.of(mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class)));
+        // No stubbing needed
         try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
                 TransactionSynchronizationManager.class)) {
             mockTxManager.when(TransactionSynchronizationManager::isSynchronizationActive).thenReturn(true);
@@ -634,7 +829,12 @@ class SavingsGoalServiceTest {
         LocalDate endDate = LocalDate.of(2024, 6, 30);
 
         when(userRepository.getReferenceById(userId)).thenReturn(testUser);
-        when(savingsGoalRepository.save(any(SavingsGoal.class))).thenReturn(testGoal);
+        when(savingsGoalRepository.save(any(SavingsGoal.class))).thenAnswer(invocation -> {
+            SavingsGoal goal = invocation.getArgument(0);
+            SavingsGoal spyGoal = spy(goal);
+            doReturn(java.time.Instant.now()).when(spyGoal).getCreatedAt();
+            return spyGoal;
+        });
 
         try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
                 TransactionSynchronizationManager.class)) {
@@ -690,7 +890,12 @@ class SavingsGoalServiceTest {
         BigDecimal targetAmount = new BigDecimal("2000.00");
 
         when(userRepository.getReferenceById(userId)).thenReturn(testUser);
-        when(savingsGoalRepository.save(any(SavingsGoal.class))).thenReturn(testGoal);
+        when(savingsGoalRepository.save(any(SavingsGoal.class))).thenAnswer(invocation -> {
+            SavingsGoal goal = invocation.getArgument(0);
+            SavingsGoal spyGoal = spy(goal);
+            doReturn(java.time.Instant.now()).when(spyGoal).getCreatedAt();
+            return spyGoal;
+        });
 
         try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
                 TransactionSynchronizationManager.class)) {
