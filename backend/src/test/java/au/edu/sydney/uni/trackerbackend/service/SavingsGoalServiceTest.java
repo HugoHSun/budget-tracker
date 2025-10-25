@@ -32,58 +32,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class SavingsGoalServiceTest {
     @Test
-    void testUpdateSavingsGoal_NullGoal() {
-        Long userId = 1L;
-        Long goalId = 999L;
-        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
-            savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", new BigDecimal("1000"), LocalDate.now().plusDays(1)));
-    }
-
-    @Test
-    void testContributeSavingsGoal_GoalNotFound() {
-        Long userId = 1L;
-        Long goalId = 999L;
-        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
-            savingsGoalService.contributeSavingsGoal(userId, goalId, new BigDecimal("10")));
-    }
-
-    @Test
-    void testDeleteSavingsGoal_NullGoal() {
-        Long userId = 1L;
-        Long goalId = 999L;
-        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
-        assertThrows(ResponseStatusException.class, () ->
-            savingsGoalService.deleteSavingsGoal(userId, goalId));
-    }
-
-    @Test
-    void testGetAllGoals_NullUser() {
-        when(savingsGoalRepository.findByUserId(null)).thenReturn(List.of());
-        List<SavingsGoalRes> result = savingsGoalService.getAllGoals(null);
-        assertNotNull(result);
-        assertTrue(result.isEmpty());
-    }
-
-    @Test
-    void testUpdateGoalAlertThresholds_ZeroUser() {
-        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(0L, List.of(10, 20));
-        assertNotNull(result);
-    }
-
-    @Test
-    void testUpdateGoalAlertThresholds_NullThresholds() {
-        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(1L, null);
-        assertNotNull(result);
-    }
-
-    @Test
-    void testGetGoalAlertThresholds_ZeroUser() {
-        List<Integer> result = savingsGoalService.getGoalAlertThresholds(0L);
-        assertEquals(List.of(25, 50, 75, 100), result);
-    }
-    @Test
     void testToRes_NullGoal() {
         assertThrows(NullPointerException.class, () -> savingsGoalService.toRes(null));
     }

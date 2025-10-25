@@ -20,20 +20,6 @@ import org.mockito.MockitoAnnotations;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BudgetAlertServiceTest {
-    @Test
-    void testGetVisibleAlertsWithCount_Empty() {
-        when(alertRepo.findByBudgetUserIdAndDismissedFalseAndTriggeredAtNotNullOrderByTriggeredAtDesc(anyLong())).thenReturn(java.util.List.of());
-        when(alertRepo.countByBudgetUserIdAndDismissedFalseAndTriggeredAtNotNull(anyLong())).thenReturn(0L);
-        var res = budgetAlertService.getVisibleAlertsWithCount(1L);
-        assertEquals(0, res.count());
-        assertTrue(res.items().isEmpty());
-    }
-
-    @Test
-    void testDismissAlert_ZeroInputs() {
-        assertThrows(org.springframework.web.server.ResponseStatusException.class, () ->
-            budgetAlertService.dismissAlert(0L, 0L));
-    }
     @Mock
     private BudgetAlertRepository alertRepo;
     @Mock

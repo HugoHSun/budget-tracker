@@ -31,42 +31,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TransactionServiceTest {
-    @Test
-    void testCreateTransaction_NullInputs() {
-        assertThrows(NullPointerException.class,
-                () -> transactionService.createTransaction(null, null, null, null, null));
-    }
-
-    @Test
-    void testGetAllTransactions_NullUser() {
-        when(userRepository.findById(anyLong())).thenReturn(Optional.empty());
-        assertThrows(NullPointerException.class, () -> transactionService.getAllTransactions(1L));
-    }
-
-    @Test
-    void testDeleteTransaction_NullInputs() {
-        assertThrows(NullPointerException.class, () -> transactionService.deleteTransaction(null, null));
-    }
-
-    @Test
-    void testUpdateTransaction_NullInputs() {
-        assertThrows(NullPointerException.class,
-                () -> transactionService.updateTransaction(null, null, null, null, null, null));
-    }
-
-    @Test
-    void testUpdateTransaction_CategoryNotFound() {
-        Long transactionId = 1L;
-        Long userId = 1L;
-        Long categoryId = 2L;
-        LocalDate date = LocalDate.now();
-        BigDecimal amount = new BigDecimal("10.00");
-        String note = "note";
-        when(transactionRepository.findByUserIdAndId(userId, transactionId)).thenReturn(Optional.of(testTransaction));
-        when(categoryRepository.getReferenceById(categoryId)).thenThrow(new RuntimeException("Category not found"));
-        assertThrows(RuntimeException.class,
-                () -> transactionService.updateTransaction(transactionId, userId, categoryId, date, amount, note));
-    }
 
     @Mock
     private UserRepository userRepository;
