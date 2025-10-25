@@ -51,6 +51,12 @@ public class SavingsGoalController {
         List<GoalAlertMsg> items
     ) {}
 
+    public record GoalThresholdsRes(List<Integer> thresholds) {}
+
+    public record UpdateGoalThresholdsReq(
+        List<@NotNull @Min(1) @Max(100) Integer> thresholds
+    ) {}
+
 
     @GetMapping
     public ResponseEntity<List<SavingsGoalRes>> getAllSavingsGoals(@AuthenticationPrincipal(expression = "id") long userId){
@@ -72,6 +78,23 @@ public class SavingsGoalController {
         @PathVariable long alertId) {
         alertService.dismissAlert(userId, alertId);
         return ResponseEntity.noContent().build(); // 204
+    }
+
+    @GetMapping("/thresholds")
+    public ResponseEntity<GoalThresholdsRes> getGoalThresholds(
+        @AuthenticationPrincipal(expression = "id") long userId
+    ) {
+        return ResponseEntity.ok(new GoalThresholdsRes(goalService.getGoalAlertThresholds(userId)));
+    }
+
+    @PutMapping("/thresholds")
+    public ResponseEntity<GoalThresholdsRes> updateGoalThresholds(
+        @AuthenticationPrincipal(expression = "id") long userId,
+        @Valid @RequestBody UpdateGoalThresholdsReq request
+    ) {
+        return ResponseEntity.ok(
+            new GoalThresholdsRes(goalService.updateGoalAlertThresholds(userId, request.thresholds()))
+        );
     }
 
     @PostMapping

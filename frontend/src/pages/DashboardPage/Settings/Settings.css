@@ -7,6 +7,25 @@
   margin-left: 40px;
 }
 
+.goal-thresholds-card {
+  margin-left: 40px;
+  margin-top: 32px;
+  max-width: 640px;
+}
+
+.goal-thresholds-selected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.goal-thresholds-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .category-edit-button {
   color: #1677ff;
   background: transparent;

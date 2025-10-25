@@ -29,6 +29,7 @@ import {useQueryClient} from "@tanstack/react-query";
 import {prefetchCategories} from "@/queries/useCategoriesQuery.js";
 import {prefetchTransactions} from "@/queries/useTransactionsQuery.js";
 import {prefetchSavingsGoals} from "@/queries/useSavingsGoalsQuery.js";
+import SpendingAnalysis from './SpendingAnalysis/SpendingAnalysis.jsx';
 import Notifications from './Notifications';
 
 // adapted from https://ant.design/components/layout
@@ -61,7 +62,7 @@ const Dashboard = () => {
   const pages = [
     { key: '1', component: <DashboardHome setActiveKey={setActiveKey}/> },
     { key: '2', component: <ExpenseManagement /> },
-    { key: '3', component: <h2>Spending Analysis Page (to be implemented)</h2> },
+    { key: '3', component: <SpendingAnalysis /> },
     { key: '4', component: <BudgetPage /> },
     { key: '5', component: <SavingGoals /> },
     { key: '6', component: <Settings /> },
