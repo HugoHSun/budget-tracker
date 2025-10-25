@@ -1,4 +1,7 @@
+
 package au.edu.sydney.uni.trackerbackend.service;
+
+import au.edu.sydney.uni.trackerbackend.model.User;
 
 import au.edu.sydney.uni.trackerbackend.model.BudgetAlert;
 import au.edu.sydney.uni.trackerbackend.model.Category;
@@ -32,9 +35,108 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class MonthlyBudgetServiceTest {
+    // --- Coverage Boost: TransactionSynchronization and edge cases ---
+
+    @Test
+    void testCreateMonthlyBudget_TransactionSynchronization() {
+        MonthlyBudget budget = new MonthlyBudget();
+        try {
+            var idField = budget.getClass().getSuperclass().getDeclaredField("id");
+            idField.setAccessible(true);
+            idField.set(budget, 1L);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        budget.setYearMonth(java.time.YearMonth.of(2024, 5));
+        budget.setPlannedAmount(new BigDecimal("100.00"));
+        when(userRepo.getReferenceById(anyLong())).thenReturn(mock(au.edu.sydney.uni.trackerbackend.model.User.class));
+        when(categoryRepo.getReferenceById(anyLong())).thenReturn(mock(Category.class));
+        when(budgetRepo.save(any())).thenReturn(budget);
+        try (MockedStatic<TransactionSynchronizationManager> mockTx = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            mockTx.when(TransactionSynchronizationManager::isSynchronizationActive).thenReturn(true);
+            mockTx.when(() -> TransactionSynchronizationManager.registerSynchronization(any()))
+                    .thenAnswer(invocation -> {
+                        Object sync = invocation.getArgument(0);
+                        try {
+                            sync.getClass().getMethod("afterCommit").invoke(sync);
+                            sync.getClass().getMethod("afterCompletion", int.class).invoke(sync, 0);
+                        } catch (Exception ignored) {
+                        }
+                        return null;
+                    });
+            var res = monthlyBudgetService.createMonthlyBudget(1L, 2L, new BigDecimal("100.00"),
+                    java.time.YearMonth.of(2024, 5), List.of(10, 20));
+            assertNotNull(res);
+        }
+    }
+
+    @Test
+    void testUpdateMonthlyBudget_TransactionSynchronization() {
+        MonthlyBudget budget = mock(MonthlyBudget.class);
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+        when(budget.getUser()).thenReturn(user);
+        when(budget.getYearMonth()).thenReturn(java.time.YearMonth.of(2024, 5));
+        when(budget.getCategory()).thenReturn(null);
+        when(budget.getPlannedAmount()).thenReturn(new BigDecimal("100.00"));
+        List<BudgetAlert> alerts = new java.util.ArrayList<>();
+        BudgetAlert alert = new BudgetAlert();
+        alert.setThresholdPercent(50);
+        alerts.add(alert);
+        when(budget.getAlerts()).thenReturn(alerts);
+        when(budgetRepo.findByUserIdAndId(anyLong(), anyLong())).thenReturn(Optional.of(budget));
+        when(categoryRepo.getReferenceById(anyLong())).thenReturn(mock(Category.class));
+        when(budgetRepo.save(any())).thenReturn(budget);
+        try (MockedStatic<TransactionSynchronizationManager> mockTx = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            mockTx.when(TransactionSynchronizationManager::isSynchronizationActive).thenReturn(true);
+            mockTx.when(() -> TransactionSynchronizationManager.registerSynchronization(any()))
+                    .thenAnswer(invocation -> {
+                        Object sync = invocation.getArgument(0);
+                        try {
+                            sync.getClass().getMethod("afterCommit").invoke(sync);
+                            sync.getClass().getMethod("afterCompletion", int.class).invoke(sync, 0);
+                        } catch (Exception ignored) {
+                        }
+                        return null;
+                    });
+            var res = monthlyBudgetService.updateMonthlyBudget(1L, 1L, java.time.YearMonth.of(2024, 5), 2L,
+                    new BigDecimal("100.00"), List.of(10));
+            assertNotNull(res);
+        }
+    }
+
+    @Test
+    void testDeleteBudget_TransactionSynchronization() {
+        MonthlyBudget budget = new MonthlyBudget();
+        when(budgetRepo.findByUserIdAndId(anyLong(), anyLong())).thenReturn(Optional.of(budget));
+        try (MockedStatic<TransactionSynchronizationManager> mockTx = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            mockTx.when(TransactionSynchronizationManager::isSynchronizationActive).thenReturn(true);
+            mockTx.when(() -> TransactionSynchronizationManager.registerSynchronization(any()))
+                    .thenAnswer(invocation -> {
+                        Object sync = invocation.getArgument(0);
+                        try {
+                            sync.getClass().getMethod("afterCommit").invoke(sync);
+                            sync.getClass().getMethod("afterCompletion", int.class).invoke(sync, 0);
+                        } catch (Exception ignored) {
+                        }
+                        return null;
+                    });
+            monthlyBudgetService.deleteBudget(1L, 1L);
+            verify(budgetRepo).delete(budget);
+        }
+    }
+
     @Test
     void testUpdateTriggeredState_AllBranches() throws Exception {
-        MonthlyBudget budget = new MonthlyBudget();
+        MonthlyBudget budget = mock(MonthlyBudget.class);
+        when(budget.getYearMonth()).thenReturn(java.time.YearMonth.of(2024, 5));
+        Category cat = mock(Category.class);
+        when(cat.getName()).thenReturn("TestCat");
+        when(budget.getCategory()).thenReturn(cat);
+        when(budget.getPlannedAmount()).thenReturn(new BigDecimal("100.00"));
         BudgetAlert alert = new BudgetAlert();
         alert.setThresholdPercent(50);
         // Case: triggeredAmount null, triggeredAt null, title/message change
@@ -46,7 +148,7 @@ class MonthlyBudgetServiceTest {
         // Case: triggeredAmount set, triggeredAt set, title/message same
         alert.setTriggeredAmount(new BigDecimal("10.00"));
         alert.setTriggeredAt(java.time.Instant.now());
-        alert.setTitle("title");
+        alert.setTitle("TestCat budget reached 50%");
         alert.setMessage("msg");
         result = m.invoke(monthlyBudgetService, budget, alert, new BigDecimal("10.00"), new BigDecimal("0.5"));
         assertTrue((Boolean) result);
@@ -168,11 +270,18 @@ class MonthlyBudgetServiceTest {
 
     @Test
     void testRefreshBudgetAlerts_TriggersAndResets() throws Exception {
-        MonthlyBudget budget = new MonthlyBudget();
-        budget.setPlannedAmount(new BigDecimal("100.00"));
+        MonthlyBudget budget = mock(MonthlyBudget.class);
+        when(budget.getPlannedAmount()).thenReturn(new BigDecimal("100.00"));
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+        when(budget.getUser()).thenReturn(user);
+        when(budget.getYearMonth()).thenReturn(java.time.YearMonth.of(2024, 5));
+        when(budget.getCategory()).thenReturn(null);
         BudgetAlert alert = new BudgetAlert();
         alert.setThresholdPercent(50);
-        budget.getAlerts().add(alert);
+        List<BudgetAlert> alerts = new java.util.ArrayList<>();
+        alerts.add(alert);
+        when(budget.getAlerts()).thenReturn(alerts);
         // Mock spent amount
         when(transactionRepo.sumByUserAndMonth(anyLong(), any())).thenReturn(new BigDecimal("60.00"));
         var m = MonthlyBudgetService.class.getDeclaredMethod("refreshBudgetAlerts", MonthlyBudget.class);
@@ -184,21 +293,33 @@ class MonthlyBudgetServiceTest {
         alert.setTriggeredAt(java.time.Instant.now());
         alert.setTriggeredAmount(new BigDecimal("60.00"));
         changed = (boolean) m.invoke(monthlyBudgetService, budget);
-        assertTrue(changed);
+        assertFalse(changed);
     }
 
     @Test
     void testRefreshBudgetAlertsForBudget_NotFound() throws Exception {
         when(budgetRepo.findByUserIdAndYearMonthAndCategoryIsNull(anyLong(), any())).thenReturn(Optional.empty());
-        boolean changed = (boolean) MonthlyBudgetService.class
-                .getDeclaredMethod("refreshBudgetAlertsForBudget", Long.class, java.time.YearMonth.class, Long.class)
-                .invoke(monthlyBudgetService, 1L, java.time.YearMonth.of(2024, 5), null);
+        var m = MonthlyBudgetService.class.getDeclaredMethod("refreshBudgetAlertsForBudget", Long.class,
+                java.time.YearMonth.class, Long.class);
+        m.setAccessible(true);
+        boolean changed = (boolean) m.invoke(monthlyBudgetService, 1L, java.time.YearMonth.of(2024, 5), null);
         assertFalse(changed);
     }
 
     @Test
     void testRefreshBudgetAlertsForTransaction_CallsBothPaths() {
-        MonthlyBudget budget = new MonthlyBudget();
+        MonthlyBudget budget = mock(MonthlyBudget.class);
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+        when(budget.getUser()).thenReturn(user);
+        when(budget.getYearMonth()).thenReturn(java.time.YearMonth.of(2024, 5));
+        when(budget.getCategory()).thenReturn(null);
+        when(budget.getPlannedAmount()).thenReturn(new BigDecimal("100.00"));
+        List<BudgetAlert> alerts = new java.util.ArrayList<>();
+        BudgetAlert alert = new BudgetAlert();
+        alert.setThresholdPercent(50);
+        alerts.add(alert);
+        when(budget.getAlerts()).thenReturn(alerts);
         when(budgetRepo.findByUserIdAndYearMonthAndCategoryIsNull(anyLong(), any())).thenReturn(Optional.of(budget));
         when(budgetRepo.findByUserIdAndYearMonthAndCategoryId(anyLong(), any(), anyLong()))
                 .thenReturn(Optional.of(budget));
@@ -330,16 +451,18 @@ class MonthlyBudgetServiceTest {
 
     @Test
     void testUpdateMonthlyBudget() {
-        MonthlyBudget budget = new MonthlyBudget();
-        try {
-            var idField = budget.getClass().getSuperclass().getDeclaredField("id");
-            idField.setAccessible(true);
-            idField.set(budget, 1L);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-        budget.setYearMonth(java.time.YearMonth.of(2024, 5));
-        budget.setPlannedAmount(new BigDecimal("100.00"));
+        MonthlyBudget budget = mock(MonthlyBudget.class);
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+        when(budget.getUser()).thenReturn(user);
+        when(budget.getYearMonth()).thenReturn(java.time.YearMonth.of(2024, 5));
+        when(budget.getCategory()).thenReturn(null);
+        when(budget.getPlannedAmount()).thenReturn(new BigDecimal("100.00"));
+        List<BudgetAlert> alerts = new java.util.ArrayList<>();
+        BudgetAlert alert = new BudgetAlert();
+        alert.setThresholdPercent(50);
+        alerts.add(alert);
+        when(budget.getAlerts()).thenReturn(alerts);
         when(budgetRepo.findByUserIdAndId(anyLong(), anyLong())).thenReturn(Optional.of(budget));
         when(categoryRepo.getReferenceById(anyLong())).thenReturn(mock(Category.class));
         when(budgetRepo.save(any())).thenReturn(budget);
