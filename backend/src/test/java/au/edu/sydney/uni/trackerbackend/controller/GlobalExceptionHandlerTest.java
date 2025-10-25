@@ -1,7 +1,6 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.dto.ErrorRes;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -177,6 +178,39 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void testHandleValidation() {
+        // Given
+        BindingResult bindingResult = mock(BindingResult.class);
+        FieldError fieldError = new FieldError("objectName", "field", "must not be null");
+        when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldError));
+        MethodArgumentNotValidException exception = new MethodArgumentNotValidException(null, bindingResult);
+
+        // When
+        ResponseEntity<ErrorRes> response = globalExceptionHandler.handleValidation(exception);
+
+        // Then
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("VALIDATION_ERROR", response.getBody().error());
+        assertEquals("field: must not be null", response.getBody().message());
+    }
+
+    @Test
+    void testHandleAccessDenied() {
+        // Given
+        AccessDeniedException exception = new AccessDeniedException("Access denied");
+
+        // When
+        ResponseEntity<ErrorRes> response = globalExceptionHandler.handleAccessDenied(exception);
+
+        // Then
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("FORBIDDEN", response.getBody().error());
+        assertEquals("You do not have permission to perform this action", response.getBody().message());
+    }
+
+    @Test
     void testHandleHttpMessageNotReadableException() {
         // given
         HttpMessageNotReadableException exception = mock(HttpMessageNotReadableException.class);
@@ -189,6 +223,22 @@ class GlobalExceptionHandlerTest {
         assertNotNull(response.getBody());
         assertEquals("MALFORMED_JSON", response.getBody().error());
         assertEquals("Request body is invalid or unreadable", response.getBody().message());
+    }
+
+    @Test
+    void testHandleJpaSystemException() {
+        // Given
+        JpaSystemException exception = new JpaSystemException(
+                new RuntimeException("Category budget sum exceeds total budget amount"));
+
+        // When
+        ResponseEntity<ErrorRes> response = globalExceptionHandler.handleJpaSystemException(exception);
+
+        // Then
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("BUSINESS_RULE_VIOLATION", response.getBody().error());
+        assertEquals("Category budget sum exceeds total budget amount", response.getBody().message());
     }
 
     @Test
@@ -273,5 +323,22 @@ class GlobalExceptionHandlerTest {
         assertNotNull(response.getBody());
         assertEquals("BAD_REQUEST", response.getBody().error());
         assertEquals("BAD_REQUEST", response.getBody().message());
+    }
+
+    @Test
+    void testHandleAny() {
+        // Given
+        Exception exception = new RuntimeException("Unexpected error");
+        when(httpServletRequest.getRequestURI()).thenReturn("/api/test");
+        when(httpServletRequest.getMethod()).thenReturn("POST");
+
+        // When
+        ResponseEntity<ErrorRes> response = globalExceptionHandler.handleAny(exception, httpServletRequest);
+
+        // Then
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("INTERNAL_ERROR", response.getBody().error());
+        assertEquals("An unexpected error occurred", response.getBody().message());
     }
 }

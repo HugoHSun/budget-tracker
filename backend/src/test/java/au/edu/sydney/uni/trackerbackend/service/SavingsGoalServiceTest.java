@@ -5,6 +5,8 @@ import au.edu.sydney.uni.trackerbackend.model.SavingsGoal;
 import au.edu.sydney.uni.trackerbackend.model.User;
 import au.edu.sydney.uni.trackerbackend.repository.SavingsGoalRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
+import au.edu.sydney.uni.trackerbackend.repository.UserGoalThresholdPolicyRepository;
+import au.edu.sydney.uni.trackerbackend.repository.GoalAlertRepository;
 import au.edu.sydney.uni.trackerbackend.websocket.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,319 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SavingsGoalServiceTest {
+    @Test
+    void testUpdateSavingsGoal_NullGoal() {
+        Long userId = 1L;
+        Long goalId = 999L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
+        assertThrows(ResponseStatusException.class, () ->
+            savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", new BigDecimal("1000"), LocalDate.now().plusDays(1)));
+    }
+
+    @Test
+    void testContributeSavingsGoal_GoalNotFound() {
+        Long userId = 1L;
+        Long goalId = 999L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
+        assertThrows(ResponseStatusException.class, () ->
+            savingsGoalService.contributeSavingsGoal(userId, goalId, new BigDecimal("10")));
+    }
+
+    @Test
+    void testDeleteSavingsGoal_NullGoal() {
+        Long userId = 1L;
+        Long goalId = 999L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.empty());
+        assertThrows(ResponseStatusException.class, () ->
+            savingsGoalService.deleteSavingsGoal(userId, goalId));
+    }
+
+    @Test
+    void testGetAllGoals_NullUser() {
+        when(savingsGoalRepository.findByUserId(null)).thenReturn(List.of());
+        List<SavingsGoalRes> result = savingsGoalService.getAllGoals(null);
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void testUpdateGoalAlertThresholds_ZeroUser() {
+        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(0L, List.of(10, 20));
+        assertNotNull(result);
+    }
+
+    @Test
+    void testUpdateGoalAlertThresholds_NullThresholds() {
+        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(1L, null);
+        assertNotNull(result);
+    }
+
+    @Test
+    void testGetGoalAlertThresholds_ZeroUser() {
+        List<Integer> result = savingsGoalService.getGoalAlertThresholds(0L);
+        assertEquals(List.of(25, 50, 75, 100), result);
+    }
+    @Test
+    void testToRes_NullGoal() {
+        assertThrows(NullPointerException.class, () -> savingsGoalService.toRes(null));
+    }
+
+    @Test
+    void testToRes_NullFields() {
+        SavingsGoal goal = mock(SavingsGoal.class);
+        when(goal.getId()).thenReturn(null);
+        when(goal.getName()).thenReturn(null);
+        when(goal.getDescription()).thenReturn(null);
+        when(goal.getContributedAmount()).thenReturn(null);
+        when(goal.getTargetAmount()).thenReturn(null);
+        when(goal.getCreatedAt()).thenReturn(java.time.Instant.now());
+        when(goal.getEndDate()).thenReturn(null);
+        SavingsGoalRes res = savingsGoalService.toRes(goal);
+        assertNotNull(res);
+    }
+
+    @Test
+    void testUpdateSavingsGoal_NullTargetAmount() {
+        Long userId = 1L;
+        Long goalId = 1L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", null,
+                        LocalDate.now().plusDays(1)));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void testUpdateSavingsGoal_InvalidTargetAmount() {
+        Long userId = 1L;
+        Long goalId = 1L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", new BigDecimal("0.5"),
+                        LocalDate.now().plusDays(1)));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void testUpdateSavingsGoal_InvalidEndDate() {
+        Long userId = 1L;
+        Long goalId = 1L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> savingsGoalService.updateSavingsGoal(userId, goalId, "n", "d", new BigDecimal("1000"),
+                        LocalDate.now().minusDays(1)));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void testUpdateSavingsGoal_NullNameAndDescription() {
+        Long userId = 1L;
+        Long goalId = 1L;
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(testGoal));
+        when(savingsGoalRepository.save(any())).thenReturn(testGoal);
+        try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            SavingsGoalRes res = savingsGoalService.updateSavingsGoal(userId, goalId, null, null,
+                    new BigDecimal("1000"), LocalDate.now().plusDays(1));
+            assertNotNull(res);
+        }
+    }
+
+    @Test
+    void testContributeSavingsGoal_NullAmount() {
+        Long userId = 1L;
+        Long goalId = 1L;
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> savingsGoalService.contributeSavingsGoal(userId, goalId, null));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void testContributeSavingsGoal_NullContributedAmount() {
+        Long userId = 1L;
+        Long goalId = 1L;
+        SavingsGoal goal = new SavingsGoal();
+        goal.setTargetAmount(new BigDecimal("1000"));
+        goal.setContributedAmount(null);
+        when(savingsGoalRepository.findByUserIdAndId(userId, goalId)).thenReturn(Optional.of(goal));
+        when(savingsGoalRepository.save(any())).thenReturn(goal);
+        try (MockedStatic<TransactionSynchronizationManager> mockTxManager = mockStatic(
+                TransactionSynchronizationManager.class)) {
+            SavingsGoalRes res = savingsGoalService.contributeSavingsGoal(userId, goalId, new BigDecimal("10"));
+            assertNotNull(res);
+        }
+    }
+
+    @Test
+    void testUpdateGoalAlertThresholds_EmptyList() {
+        var policy = new au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy();
+        policy.setPolicyVersion(1);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        when(userRepository.getReferenceById(anyLong())).thenReturn(testUser);
+        when(userGoalThresholdPolicyRepository.save(any())).thenReturn(policy);
+        when(savingsGoalRepository.findByUserId(anyLong())).thenReturn(List.of());
+        when(goalAlertRepository.deleteByUserId(anyLong())).thenReturn(0);
+        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(1L, List.of());
+        assertEquals(List.of(), result);
+    }
+
+    @Test
+    void testNormaliseRatio() {
+        assertEquals(new BigDecimal("0.0000"), invokeNormaliseRatio(null));
+        assertEquals(new BigDecimal("0.0000"), invokeNormaliseRatio(new BigDecimal("-1")));
+        assertEquals(new BigDecimal("1.0000"), invokeNormaliseRatio(new BigDecimal("1")));
+        assertEquals(new BigDecimal("0.1234"), invokeNormaliseRatio(new BigDecimal("0.1234")));
+    }
+
+    private BigDecimal invokeNormaliseRatio(BigDecimal input) {
+        try {
+            var m = SavingsGoalService.class.getDeclaredMethod("normaliseRatio", BigDecimal.class);
+            m.setAccessible(true);
+            return (BigDecimal) m.invoke(savingsGoalService, input);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Test
+    void testThresholdToRatio() throws Exception {
+        var m = SavingsGoalService.class.getDeclaredMethod("thresholdToRatio", int.class);
+        m.setAccessible(true);
+        assertEquals(new BigDecimal("0.25"), m.invoke(savingsGoalService, 25));
+        assertEquals(new BigDecimal("1.00"), m.invoke(savingsGoalService, 100));
+        assertEquals(new BigDecimal("0.00"), m.invoke(savingsGoalService, 0));
+    }
+
+    @Test
+    void testBuildGoalAlertTitle() throws Exception {
+        var m = SavingsGoalService.class.getDeclaredMethod("buildGoalAlertTitle", SavingsGoal.class, int.class);
+        m.setAccessible(true);
+        assertEquals("🏆 Goal Achieved!", m.invoke(savingsGoalService, testGoal, 100));
+        assertEquals("🎯 Goal Milestone Reached!", m.invoke(savingsGoalService, testGoal, 50));
+    }
+
+    @Test
+    void testBuildGoalAlertMessage() throws Exception {
+        var m = SavingsGoalService.class.getDeclaredMethod("buildGoalAlertMessage", SavingsGoal.class, int.class);
+        m.setAccessible(true);
+        assertTrue(((String) m.invoke(savingsGoalService, testGoal, 100)).contains("fully achieved"));
+        assertTrue(((String) m.invoke(savingsGoalService, testGoal, 50)).contains("reached 50%"));
+    }
+
+    @Test
+    void testGetGoalAlertThresholds_DefaultAndCustom() {
+        // Default
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.empty());
+        List<Integer> def = savingsGoalService.getGoalAlertThresholds(1L);
+        assertEquals(List.of(25, 50, 75, 100), def);
+        // Custom
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(10, 20, 30));
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        List<Integer> custom = savingsGoalService.getGoalAlertThresholds(1L);
+        assertEquals(List.of(10, 20, 30), custom);
+    }
+
+    @Test
+    void testSyncGoalAlerts_NullPolicy() throws Exception {
+        SavingsGoal goal = new SavingsGoal();
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.empty());
+        when(goalAlertRepository.findByGoalId(anyLong())).thenReturn(List.of());
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts", Long.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, 1L, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+    }
+
+    @Test
+    void testSyncGoalAlerts_ExistingAlerts() throws Exception {
+        SavingsGoal goal = new SavingsGoal();
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25, 50, 100));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        var alert = mock(au.edu.sydney.uni.trackerbackend.model.GoalAlert.class);
+        when(goalAlertRepository.findByGoalId(anyLong())).thenReturn(List.of(alert));
+        when(goalAlertRepository.save(any())).thenReturn(alert);
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts", Long.class, SavingsGoal.class,
+                BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, 1L, goal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+    }
+
+    @Test
+    void testUpdateGoalAlertThresholds_InvalidPolicyVersion() {
+        var policy = new au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy();
+        policy.setPolicyVersion(2);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        when(userRepository.getReferenceById(anyLong())).thenReturn(testUser);
+        when(userGoalThresholdPolicyRepository.save(any())).thenReturn(policy);
+        when(savingsGoalRepository.findByUserId(anyLong())).thenReturn(List.of());
+        when(goalAlertRepository.deleteByUserId(anyLong())).thenReturn(0);
+        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(1L, List.of());
+        assertEquals(List.of(), result);
+    }
+
+    @Test
+    void testToRes_NullCreatedAt() {
+        SavingsGoal mockGoal = mock(SavingsGoal.class);
+        when(mockGoal.getId()).thenReturn(1L);
+        when(mockGoal.getName()).thenReturn("Emergency Fund");
+        when(mockGoal.getDescription()).thenReturn("Emergency savings");
+        when(mockGoal.getTargetAmount()).thenReturn(new BigDecimal("5000.00"));
+        when(mockGoal.getContributedAmount()).thenReturn(new BigDecimal("1500.00"));
+        when(mockGoal.getEndDate()).thenReturn(LocalDate.of(2024, 12, 31));
+        when(mockGoal.getCreatedAt()).thenReturn(null);
+        SavingsGoalRes result = savingsGoalService.toRes(mockGoal);
+        assertNotNull(result);
+    }
+
+    @Test
+    void testUpdateGoalAlertThresholds_AllBranches() {
+        // Null/empty input
+        var policy = new au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy();
+        policy.setPolicyVersion(1);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        when(userRepository.getReferenceById(anyLong())).thenReturn(testUser);
+        when(userGoalThresholdPolicyRepository.save(any())).thenReturn(policy);
+        when(savingsGoalRepository.findByUserId(anyLong())).thenReturn(List.of());
+        when(goalAlertRepository.deleteByUserId(anyLong())).thenReturn(0);
+        List<Integer> result = savingsGoalService.updateGoalAlertThresholds(1L, null);
+        assertEquals(List.of(), result);
+
+        // Invalid value
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> savingsGoalService.updateGoalAlertThresholds(1L, List.of(0, 101, null)));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+
+        // Normal update
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.empty());
+        when(userGoalThresholdPolicyRepository.save(any())).thenReturn(policy);
+        result = savingsGoalService.updateGoalAlertThresholds(1L, List.of(10, 20, 30));
+        assertEquals(List.of(10, 20, 30), result);
+    }
+
+    @Test
+    void testSyncGoalAlerts_UserAndPolicy() throws Exception {
+        // Setup mocks for policyRepo and alertRepo
+        var policy = mock(au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class);
+        when(policy.getThresholds()).thenReturn(List.of(25, 50, 100));
+        when(policy.getPolicyVersion()).thenReturn(1);
+        when(userGoalThresholdPolicyRepository.findByUserId(anyLong())).thenReturn(Optional.of(policy));
+        when(goalAlertRepository.findByGoalId(anyLong())).thenReturn(List.of());
+        when(goalAlertRepository.save(any())).thenReturn(null);
+        // Call private syncGoalAlerts(Long,...)
+        var m = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts", Long.class,
+                au.edu.sydney.uni.trackerbackend.model.SavingsGoal.class, BigDecimal.class, BigDecimal.class);
+        m.setAccessible(true);
+        m.invoke(savingsGoalService, 1L, testGoal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+        // Call private syncGoalAlerts(UserGoalThresholdPolicy,...)
+        var m2 = SavingsGoalService.class.getDeclaredMethod("syncGoalAlerts",
+                au.edu.sydney.uni.trackerbackend.model.UserGoalThresholdPolicy.class,
+                au.edu.sydney.uni.trackerbackend.model.SavingsGoal.class, BigDecimal.class, BigDecimal.class);
+        m2.setAccessible(true);
+        m2.invoke(savingsGoalService, policy, testGoal, new BigDecimal("0.0"), new BigDecimal("1.0"));
+    }
 
     @Mock
     private UserRepository userRepository;
@@ -38,6 +353,12 @@ class SavingsGoalServiceTest {
 
     @Mock
     private NotificationService notificationService;
+
+    @Mock
+    private UserGoalThresholdPolicyRepository userGoalThresholdPolicyRepository;
+
+    @Mock
+    private GoalAlertRepository goalAlertRepository;
 
     @InjectMocks
     private SavingsGoalService savingsGoalService;
