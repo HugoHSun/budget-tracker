@@ -25,6 +25,10 @@ export default function ExpenseManagement() {
   //Expense List:
 	const { data: expenses } = useTransactionsQuery();
 
+  const sortedExpenses = [...(expenses || [])].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+
   // Search/Filter/Sort states
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(null);
@@ -62,7 +66,7 @@ export default function ExpenseManagement() {
   // combined filtering logic:
   const filteredExpense = useMemo(() => {
     if (!expenses) return null;
-    return expenses
+    return sortedExpenses
       .filter((exp) => {
         const matchesSearch =
           exp.note?.toLowerCase().includes(searchText.toLowerCase()) ||
