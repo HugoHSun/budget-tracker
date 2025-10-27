@@ -409,10 +409,10 @@ class CategoryServiceTest {
 
         when(monthlyBudgetRepository.existsByCategoryIdAndMonth(categoryId, currentMonth)).thenReturn(true);
 
-        // When
+        // when
         boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
 
-        // Then
+        // then
         assertTrue(result);
         verify(monthlyBudgetRepository).existsByCategoryIdAndMonth(categoryId, currentMonth);
     }
