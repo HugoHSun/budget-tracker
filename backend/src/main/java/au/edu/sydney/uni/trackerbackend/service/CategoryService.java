@@ -2,7 +2,6 @@ package au.edu.sydney.uni.trackerbackend.service;
 
 import au.edu.sydney.uni.trackerbackend.dto.CategoryRes;
 import au.edu.sydney.uni.trackerbackend.model.Category;
-import au.edu.sydney.uni.trackerbackend.model.MonthlyBudget;
 import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
 import au.edu.sydney.uni.trackerbackend.repository.MonthlyBudgetRepository;
 import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.YearMonth;
-import java.util.Optional;
 
 @RequiredArgsConstructor
 @Service
@@ -52,8 +50,9 @@ public class CategoryService {
             // Race: another request inserted the same (user_id, name)
             // Retry by fetching and reactivating/updating
             var conflict = repo.findByUserIdAndNameIgnoreCase(userId, cleanName)
-                .orElseThrow(() -> ex);
-            if (!conflict.isActive()) conflict.setActive(true);
+                    .orElseThrow(() -> ex);
+            if (!conflict.isActive())
+                conflict.setActive(true);
             conflict.setIcon(cleanIcon);
             var saved = repo.save(conflict);
             return toRes(saved);
@@ -63,12 +62,16 @@ public class CategoryService {
     @Transactional
     public void toggleActiveStatus(Long userId, Long categoryId, boolean activate) {
         var cat = repo.findById(categoryId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
         if (cat.getUser() == null)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Preset categories cannot be modified");
         if (!cat.getUser().getId().equals(userId))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this category");
+
+        if (cat.isActive() == activate) {
+            return; // No need to save if the status is already as desired
+        }
 
         cat.setActive(activate);
         repo.save(cat);
@@ -77,7 +80,7 @@ public class CategoryService {
     @Transactional
     public CategoryRes update(Long userId, Long categoryId, String name, String icon) {
         var cat = repo.findById(categoryId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
         if (cat.getUser() == null)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Preset categories cannot be modified");
@@ -96,20 +99,17 @@ public class CategoryService {
     }
 
     @Transactional
-    public boolean isCategoryUsedInCurrentMonthBudget(Long userId, Long categoryId) {
-        YearMonth yearMonth = YearMonth.now();
-        Optional<MonthlyBudget> existingBudget = budgetRepo.findByUserIdAndYearMonthAndCategoryId(userId, yearMonth, categoryId);
-
-        return existingBudget.isPresent();
+    public boolean isCategoryUsedInCurrentMonthBudget(Long categoryId) {
+        YearMonth currentMonth = YearMonth.now();
+        return budgetRepo.existsByCategoryIdAndMonth(categoryId, currentMonth);
     }
 
     private CategoryRes toRes(Category c) {
         return new CategoryRes(
-            c.getId(),
-            c.getName(),
-            c.getIcon(),
-            c.getUser() == null,
-            c.isActive()
-        );
+                c.getId(),
+                c.getName(),
+                c.getIcon(),
+                c.getUser() == null,
+                c.isActive());
     }
 }

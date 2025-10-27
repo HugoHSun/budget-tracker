@@ -27,22 +27,21 @@ public class CategoryController {
     private final CategoryRepository repo;
 
     public record CategoryCreateReq(
-        @NotBlank @Size(max = 80)
-        String name,
+            @NotBlank @Size(max = 80) String name,
 
-        @Size(max = 32)
-        String icon
-    ) { }
+            @Size(max = 32) String icon) {
+    }
 
     /**
-     * Get category list, including the user custom categories and global preset ones.
-     * If includedDisabled - include the disabled categories - to be displayed in Transaction List in Dashboard page (Transaction History)
+     * Get category list, including the user custom categories and global preset
+     * ones.
+     * If includedDisabled - include the disabled categories - to be displayed in
+     * Transaction List in Dashboard page (Transaction History)
      */
     @GetMapping
     public ResponseEntity<List<CategoryRes>> getAllCategories(
             @AuthenticationPrincipal(expression = "id") long userId,
-            @RequestParam(defaultValue = "false") boolean includeDisabled
-        ){
+            @RequestParam(defaultValue = "false") boolean includeDisabled) {
         List<CategoryRes> categories;
         if (includeDisabled) {
             categories = repo.findByUserIncludingDisabled(userId);
@@ -59,20 +58,18 @@ public class CategoryController {
      * - Behavior: if (userId, name) exists, reactivate + update; else create active
      * - Returns: 201 + resource body (CategoryRes)
      */
-    @Operation(summary = "Create or reactivate a category",
-        description = "Upserts by (userId, name). If it exists (even inactive), reactivates and updates attributes.")
+    @Operation(summary = "Create or reactivate a category", description = "Upserts by (userId, name). If it exists (even inactive), reactivates and updates attributes.")
     @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping
     public ResponseEntity<CategoryRes> createCategory(
             @AuthenticationPrincipal(expression = "id") Long userId,
-            @RequestBody CategoryCreateReq req
-    ) {
+            @RequestBody CategoryCreateReq req) {
         CategoryRes res = service.createOrReactivate(userId, req.name(), req.icon());
         var location = "/api/categories/" + res.id();
         return ResponseEntity
-            .status(HttpStatus.CREATED)
-            .header(HttpHeaders.LOCATION, location)
-            .body(res);
+                .status(HttpStatus.CREATED)
+                .header(HttpHeaders.LOCATION, location)
+                .body(res);
     }
 
     /**
@@ -84,10 +81,9 @@ public class CategoryController {
     @ApiResponse(responseCode = "204", description = "No Content")
     @PutMapping("/toggle/{id}")
     public ResponseEntity<Void> toggleActiveStatus(
-        @AuthenticationPrincipal(expression = "id") Long userId,
-        @PathVariable Long id,
-        @RequestBody boolean activate
-    ) {
+            @AuthenticationPrincipal(expression = "id") Long userId,
+            @PathVariable Long id,
+            @RequestBody boolean activate) {
         service.toggleActiveStatus(userId, id, activate);
         return ResponseEntity.noContent().build();
     }
@@ -101,16 +97,15 @@ public class CategoryController {
     @ApiResponse(responseCode = "200", description = "Updated")
     @PutMapping("/{id}")
     public ResponseEntity<CategoryRes> updateCategory(
-        @AuthenticationPrincipal(expression = "id") Long userId,
-        @PathVariable Long id,
-        @RequestBody CategoryCreateReq req
-    ){
+            @AuthenticationPrincipal(expression = "id") Long userId,
+            @PathVariable Long id,
+            @RequestBody CategoryCreateReq req) {
         CategoryRes updated = service.update(userId, id, req.name(), req.icon());
         var location = "/api/categories/" + updated.id();
         return ResponseEntity
-            .status(HttpStatus.OK)
-            .header(HttpHeaders.LOCATION, location)
-            .body(updated);
+                .status(HttpStatus.OK)
+                .header(HttpHeaders.LOCATION, location)
+                .body(updated);
     }
 
     /**
@@ -118,10 +113,9 @@ public class CategoryController {
      */
     @GetMapping("/{id}/check-used")
     public ResponseEntity<Map<String, Boolean>> checkCategoryInUse(
-        @AuthenticationPrincipal(expression = "id") long userId,
-        @PathVariable Long id
-    ) {
-        boolean inUse = service.isCategoryUsedInCurrentMonthBudget(userId, id);
+            @AuthenticationPrincipal(expression = "id") long userId,
+            @PathVariable Long id) {
+        boolean inUse = service.isCategoryUsedInCurrentMonthBudget(id);
         return ResponseEntity.ok(Collections.singletonMap("inUse", inUse));
     }
 }

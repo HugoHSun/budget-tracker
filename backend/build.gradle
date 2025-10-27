@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.4'
 	id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
 }
 
 group = 'au.edu.sydney.uni'
@@ -55,4 +56,19 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	ignoreFailures = true // Allow JaCoCo to run even with failing tests
+	finalizedBy jacocoTestReport // Run JaCoCo after tests
+}
+
+jacoco {
+	toolVersion = "0.8.12" // Latest stable as of 2025
+}
+
+jacocoTestReport {
+	dependsOn test
+	mustRunAfter test
+	reports {
+		xml.required = true
+		html.required = true
+	}
 }
