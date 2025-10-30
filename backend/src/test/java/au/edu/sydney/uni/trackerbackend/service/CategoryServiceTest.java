@@ -407,14 +407,14 @@ class CategoryServiceTest {
         Long categoryId = 1L;
         YearMonth currentMonth = YearMonth.now();
 
-        when(monthlyBudgetRepository.existsByCategoryIdAndMonth(categoryId, currentMonth)).thenReturn(true);
+        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth)).thenReturn(true);
 
         // when
         boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
 
         // then
         assertTrue(result);
-        verify(monthlyBudgetRepository).existsByCategoryIdAndMonth(categoryId, currentMonth);
+        verify(monthlyBudgetRepository).existsByCategoryIdAndYearMonth(categoryId, currentMonth);
     }
 
     @Test
@@ -423,13 +423,13 @@ class CategoryServiceTest {
         Long categoryId = 1L;
         YearMonth currentMonth = YearMonth.now();
 
-        when(monthlyBudgetRepository.existsByCategoryIdAndMonth(categoryId, currentMonth)).thenReturn(false);
+        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth)).thenReturn(false);
 
         // When
         boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
 
         // Then
         assertFalse(result);
-        verify(monthlyBudgetRepository).existsByCategoryIdAndMonth(categoryId, currentMonth);
+        verify(monthlyBudgetRepository).existsByCategoryIdAndYearMonth(categoryId, currentMonth);
     }
 }

@@ -101,7 +101,7 @@ public class CategoryService {
     @Transactional
     public boolean isCategoryUsedInCurrentMonthBudget(Long categoryId) {
         YearMonth currentMonth = YearMonth.now();
-        return budgetRepo.existsByCategoryIdAndMonth(categoryId, currentMonth);
+        return budgetRepo.existsByCategoryIdAndYearMonth(categoryId, currentMonth);
     }
 
     private CategoryRes toRes(Category c) {
