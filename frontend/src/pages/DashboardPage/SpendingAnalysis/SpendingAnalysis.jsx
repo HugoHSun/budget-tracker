@@ -556,7 +556,19 @@ const spendingOverTimeSeries = useMemo(() => {
               ) : (
                 <div>
                   <h4>Custom Date Range</h4>
-                  <DatePicker.RangePicker style={{ width: "100%" }} allowClear />
+                  <DatePicker.RangePicker
+                    style={{ width: "100%" }}
+                    allowClear
+                    onChange={(dates) => {
+                        if (!dates || dates.length !== 2) {
+                        setCustomRange([]);
+                        return;
+                        }
+                        const [start, end] = dates;
+                        setCustomRange([start.toDate(), end.toDate()]);
+                    }}
+                  />
+
                 </div>
               )}
 

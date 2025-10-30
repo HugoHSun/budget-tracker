@@ -26,11 +26,12 @@ export default function SpendingOverTime({ data = [], xMode = "time", xTitle }) 
     appendPadding: 8,
     animation: { appear: { animation: "path-in" } },
     tooltip: {
-      showMarkers: true,
-      formatter: (datum) => ({
-        name: datum.series,
-        value: `$${Number(datum.value || 0).toFixed(2)}`,
-      }),
+      items: [
+        {
+          channel: 'y',
+          valueFormatter: (v) => `$${v}`
+        }
+      ]
     },
     xAxis: isTime
       ? {

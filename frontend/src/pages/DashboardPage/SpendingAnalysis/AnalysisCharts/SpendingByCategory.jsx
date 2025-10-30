@@ -39,14 +39,16 @@ export const SpendingByCategoryBarChart = ({ transactions, categories }) => {
     yField: "spent",
     colorField: "category",
     axis: {
-      x: { title: "Month", labelFontSize: 12 },
+      x: { title: "Category", labelFontSize: 12 },
       y: { title: "Amount ($)", labelFontSize: 12 },
     },
     tooltip: {
-      formatter: (datum) => ({
-        name: datum.category,
-        value: `$${datum.spent.toFixed(2)}`,
-      }),
+      items: [
+        {
+          channel: 'y',
+          valueFormatter: (v) => `$${v}`
+        }
+      ]
     },
     interactions: [{ type: "element-active" }],
     appendPadding: 10,
@@ -94,14 +96,14 @@ export const SpendingByCategoryPieChart = ({ transactions, categories }) => {
     colorField: "category",
     radius: 0.9,
     innerRadius: 0.6,
-    label: {
-      type: "inner",
-      offset: "-30%",
-      content: ({ percent }) => `${(percent * 100).toFixed(1)}%`,
-      style: {
-        fontSize: 14,
-        textAlign: "center",
-      },
+    tooltip: {
+      items: [
+        {
+          channel: 'y',
+          name: 'Amount',
+          valueFormatter: (v) => `$${v}`
+        }
+      ]
     },
     legend: {
       position: "right",
