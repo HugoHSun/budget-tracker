@@ -14,3 +14,10 @@ CMD ["/bin/sh","-lc", "\
   ./gradlew -t classes --no-daemon & \
   exec ./gradlew bootRun --no-daemon \
 "]
+
+# to run test suite once before launching the app
+#CMD ["/bin/sh","-lc", "\
+#  ./gradlew clean test --no-daemon || echo 'Tests failed, continuing anyway...' ; \
+#  ./gradlew -t classes --no-daemon & \
+#  exec ./gradlew bootRun --no-daemon \
+#"]

@@ -99,7 +99,17 @@ If not using Docker, you must install PostgreSQL 16+ locally and create a databa
 
 ## 4. Testing
 ### With Docker:
-<!-- TODO: instruction to run test cases with docker -->
+To run the test suite once before launching the app, replace CMD in [backend/dev.Dockerfile](backend/dev.Dockerfile) with the following:
+
+```
+CMD ["/bin/sh","-lc", "\
+  ./gradlew clean test --no-daemon || echo 'Tests failed, continuing anyway...' ; \
+  ./gradlew -t classes --no-daemon & \
+  exec ./gradlew bootRun --no-daemon \
+"]
+```
+
+To only exceute the test suite once, in Docker Desktop, open terminal for infra-backend-1 and execute `./gradlew clean test --no-daemon`
 
 ### Without Docker:
 ```
