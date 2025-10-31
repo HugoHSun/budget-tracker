@@ -245,7 +245,7 @@ const DashboardHome = ({ setActiveKey }) => {
               className='dashboard-card'
               style={{ marginBottom: 24 }}
             >
-              <BudgetsList monthlyExpenses={monthlyExpenses} monthlyBudget={monthlyBudget} />
+              <BudgetsList monthlyExpenses={monthlyExpenses} monthlyBudget={monthlyBudget} categories={categories}/>
             </Card>
 
             {/* Savings Goals */}
