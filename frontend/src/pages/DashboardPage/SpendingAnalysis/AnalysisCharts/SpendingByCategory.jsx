@@ -97,12 +97,12 @@ export const SpendingByCategoryPieChart = ({ transactions, categories }) => {
     radius: 0.9,
     innerRadius: 0.6,
     tooltip: {
+      title: datum => datum.category,
       items: [
-        {
-          channel: 'y',
-          name: 'Amount',
-          valueFormatter: (v) => `$${v}`
-        }
+        datum => ({
+          name: datum.category,
+          value: `$${datum.spent}`,
+        })
       ]
     },
     legend: {
