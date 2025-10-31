@@ -76,11 +76,12 @@ export default function BudgetVsActual({ budgets, transactions, startYM, endYM }
     legend: { position: "top" },
     columnStyle: { radius: [6, 6, 0, 0] },
     tooltip: {
-      fields: ["type", "amount"],
-      formatter: (d) => ({
-        name: d.type,
-        value: `$${(d.amount || 0).toFixed(2)}`
-      })
+      items: [
+        {
+          channel: 'y',
+          valueFormatter: (v) => `$${v}`
+        }
+      ]
     },
     padding: [24, 24, 48, 56],
   };

@@ -91,10 +91,12 @@ export default function PeriodComparisonBarChart({ data }) {
       },
     },
     tooltip: {
-      formatter: (datum) => ({
-        name: `${datum.period}`,
-        value: `$${datum.spent.toFixed(2)}`,
-      }),
+      items: [
+        {
+          channel: 'y',
+          valueFormatter: (v) => `$${v}`
+        }
+      ]
     },
     padding: [24, 24, 48, 56],
     interactions: [{ type: "element-active" }],

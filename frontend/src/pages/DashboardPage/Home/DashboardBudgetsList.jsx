@@ -18,7 +18,7 @@ function budgetItem(category, currentSpent, budget) {
   )
 }
 
-export const BudgetsList = ( {monthlyExpenses, monthlyBudget} ) => {
+export const BudgetsList = ( {monthlyExpenses, monthlyBudget, categories} ) => {
   if (!monthlyBudget) return <Text type="secondary">No budget set for this month</Text>;
   const { totalBudget, categoryBudgetsList } = monthlyBudget;
   const data = [];
@@ -27,17 +27,30 @@ export const BudgetsList = ( {monthlyExpenses, monthlyBudget} ) => {
     data.push({ label: "Total Budget", planned: totalBudget.plannedAmount, spent: totalSpent });
   }
 
+  const deactivatedCategories = [];
+  if (categories){
+    if (categories.length) {
+      categories.forEach((item, index) => {
+        if (!item.isActive) {
+          deactivatedCategories.push(item.id);
+        }
+      })
+    }
+  }
+
   if (categoryBudgetsList && categoryBudgetsList.length > 0) {
     categoryBudgetsList.forEach((cb) => {
-      const categoryExpense = monthlyExpenses
-        .filter((txn) => txn.category.id === cb.category.id)
-        .reduce((sum, txn) => sum + txn.amount, 0);
-  
-      data.push({
-        label: cb.category.name,
-        spent: categoryExpense,
-        planned: cb.plannedAmount,
-      });
+      if (!deactivatedCategories.includes(cb.category.id)){
+        const categoryExpense = monthlyExpenses
+          .filter((txn) => txn.category.id === cb.category.id)
+          .reduce((sum, txn) => sum + txn.amount, 0);
+    
+        data.push({
+          label: cb.category.name,
+          spent: categoryExpense,
+          planned: cb.plannedAmount,
+        }); 
+      }
     });
   }
 
