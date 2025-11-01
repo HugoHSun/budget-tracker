@@ -1,37 +1,85 @@
 package au.edu.sydney.uni.trackerbackend.security;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
+@SpringJUnitConfig(SecurityConfigFullTest.TestConfig.class)
 class SecurityConfigFullTest {
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private CorsConfigurationSource corsConfigurationSource;
+
+    @Autowired
+    private AuthenticationManager authenticationManager;
+
+    @Autowired
+    private SecurityFilterChain securityFilterChain;
+
     @Test
-    void testAllBeans() throws Exception {
-        CorsProps corsProps = new CorsProps("http://localhost:3000");
-        JwtAuthFilter jwtAuthFilter = new JwtAuthFilter(new JwtService(new JwtProps("issuer", "secret", 900, 604800)));
-        JpaUserDetailsService userDetailsService = org.mockito.Mockito.mock(JpaUserDetailsService.class);
-        SecurityConfig config = new SecurityConfig(corsProps, jwtAuthFilter, userDetailsService);
+    void testAllBeans() {
+        String raw = "pw";
+        assertTrue(passwordEncoder.matches(raw, passwordEncoder.encode(raw)));
 
-        // Test passwordEncoder
-        PasswordEncoder encoder = config.passwordEncoder();
-        assertTrue(encoder.matches("pw", encoder.encode("pw")));
+        CorsConfiguration corsConfig = corsConfigurationSource.getCorsConfiguration(new MockHttpServletRequest());
+        assertNotNull(corsConfig);
+        var allowedOrigins = corsConfig.getAllowedOrigins();
+        assertNotNull(allowedOrigins);
+        assertEquals(1, allowedOrigins.size());
+        assertTrue(allowedOrigins.contains("http://localhost:3000"));
 
-        // Test corsConfigurationSource
-        CorsConfigurationSource source = config.corsConfigurationSource();
-        assertNotNull(source.getCorsConfiguration(new MockHttpServletRequest()));
+        assertNotNull(authenticationManager);
+        assertNotNull(securityFilterChain);
+    }
 
-        // Test authenticationManager
-        AuthenticationManager manager = config.authenticationManager(encoder);
-        assertNotNull(manager);
+    @Configuration
+    @Import(SecurityConfig.class)
+    static class TestConfig {
+        @Bean
+        CorsProps corsProps() {
+            return new CorsProps("http://localhost:3000");
+        }
 
-        // Test filterChain (smoke test)
-        SecurityFilterChain chain = config.filterChain(org.mockito.Mockito
-                .mock(org.springframework.security.config.annotation.web.builders.HttpSecurity.class));
-        assertNotNull(chain);
+        @Bean
+        @Primary
+        JwtProps jwtProps() {
+            return new JwtProps(
+                "issuer",
+                "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                900,
+                604800
+            );
+        }
+
+        @Bean
+        JwtService jwtService(JwtProps props) {
+            return new JwtService(props);
+        }
+
+        @Bean
+        JwtAuthFilter jwtAuthFilter(JwtService jwtService) {
+            return new JwtAuthFilter(jwtService);
+        }
+
+        @Bean
+        JpaUserDetailsService jpaUserDetailsService() {
+            return mock(JpaUserDetailsService.class);
+        }
     }
 }

@@ -1,42 +1,40 @@
 package au.edu.sydney.uni.trackerbackend.controller;
 
 import au.edu.sydney.uni.trackerbackend.service.BudgetAlertService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class BudgetAlertControllerTest {
+
     @Mock
     private BudgetAlertService budgetAlertService;
 
     @InjectMocks
     private BudgetAlertController budgetAlertController;
 
-    private MockMvc mockMvc;
-
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-        mockMvc = MockMvcBuilders.standaloneSetup(budgetAlertController).build();
-    }
-
     @Test
-    void testGetVisibleAlerts() throws Exception {
-        BudgetAlertController.BudgetAlertListRes res = new BudgetAlertController.BudgetAlertListRes(0, List.of());
-        when(budgetAlertService.getVisibleAlertsWithCount(anyLong())).thenReturn(res);
-        mockMvc.perform(get("/api/budgets/alerts").requestAttr("id", 1L))
-                .andExpect(status().isOk());
+    void testGetVisibleAlerts() {
+        BudgetAlertController.BudgetAlertListRes res =
+            new BudgetAlertController.BudgetAlertListRes(2, List.of());
+        when(budgetAlertService.getVisibleAlertsWithCount(1L)).thenReturn(res);
+
+        ResponseEntity<BudgetAlertController.BudgetAlertListRes> response =
+            budgetAlertController.getVisibleAlerts(1L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(res, response.getBody());
         verify(budgetAlertService).getVisibleAlertsWithCount(1L);
     }
 }

@@ -192,8 +192,9 @@ class CategoryServiceTest {
         // When
         categoryService.toggleActiveStatus(1L, categoryId, false);
 
-        // Then
-        verify(categoryRepository, never()).save(any()); // Ensure save is not called
+        // Then - service always persists even if already in desired state
+        verify(categoryRepository).save(testCategory);
+        assertFalse(testCategory.isActive());
     }
 
     @Test

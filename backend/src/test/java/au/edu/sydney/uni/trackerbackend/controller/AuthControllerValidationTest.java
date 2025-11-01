@@ -18,14 +18,15 @@ class AuthControllerValidationTest {
 
     @BeforeEach
     void setUp() {
-        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
-        validator = factory.getValidator();
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            validator = factory.getValidator();
+        }
     }
 
     @Test
     void testRegisterReqValidInput() {
         // given
-        RegisterReq req = new RegisterReq("john@example.com", "John", "Doe", "password123");
+        RegisterReq req = new RegisterReq("john@example.com", "John", "Doe", "Password1!");
 
         // when
         Set<ConstraintViolation<RegisterReq>> violations = validator.validate(req);
@@ -35,13 +36,13 @@ class AuthControllerValidationTest {
         assertEquals("john@example.com", req.email());
         assertEquals("John", req.firstName());
         assertEquals("Doe", req.lastName());
-        assertEquals("password123", req.password());
+        assertEquals("Password1!", req.password());
     }
 
     @Test
     void testRegisterReqBlankFirstName() {
         // given
-        RegisterReq req = new RegisterReq("john@example.com", "", "Doe", "password123");
+        RegisterReq req = new RegisterReq("john@example.com", "", "Doe", "Password1!");
 
         // when
         Set<ConstraintViolation<RegisterReq>> violations = validator.validate(req);
@@ -54,7 +55,7 @@ class AuthControllerValidationTest {
     @Test
     void testRegisterReqInvalidEmail() {
         // given
-        RegisterReq req = new RegisterReq("invalid-email", "John", "Doe", "password123");
+        RegisterReq req = new RegisterReq("invalid-email", "John", "Doe", "Password1!");
 
         // when
         Set<ConstraintViolation<RegisterReq>> violations = validator.validate(req);

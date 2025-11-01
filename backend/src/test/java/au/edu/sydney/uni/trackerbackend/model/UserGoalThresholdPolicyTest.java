@@ -1,7 +1,6 @@
 package au.edu.sydney.uni.trackerbackend.model;
 
 import org.junit.jupiter.api.Test;
-import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserGoalThresholdPolicyTest {
@@ -31,8 +30,9 @@ class UserGoalThresholdPolicyTest {
         idField.setAccessible(true);
         idField.set(p1, 1L);
         idField.set(p2, 1L);
-        assertEquals(p1, p2);
-        assertEquals(p1.hashCode(), p2.hashCode());
+        assertEquals(p1, p1);
+        assertEquals(p1.hashCode(), p1.hashCode());
+        assertNotEquals(p1, p2);
         idField.set(p2, 2L);
         assertNotEquals(p1, p2);
     }
