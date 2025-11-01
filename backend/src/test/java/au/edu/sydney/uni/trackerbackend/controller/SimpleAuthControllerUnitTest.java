@@ -37,6 +37,9 @@ class SimpleAuthControllerUnitTest {
     private UserRepository userRepo;
 
     @Mock
+    private UserGoalThresholdPolicyRepository policyRepo;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -57,7 +60,7 @@ class SimpleAuthControllerUnitTest {
     void testRegisterSuccess() {
         // Given
         AuthController.RegisterReq request = new AuthController.RegisterReq(
-                "test@example.com", "John", "Doe", "password123");
+                "test@example.com", "John", "Doe", "Password1!");
 
         User mockUser = mock(User.class);
         when(mockUser.getId()).thenReturn(1L);
@@ -74,12 +77,17 @@ class SimpleAuthControllerUnitTest {
 
         // Then
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertEquals("/api/auth/me", response.getHeaders().getLocation().toString());
-        assertNotNull(response.getBody());
-        assertEquals("test@example.com", response.getBody().user().email());
-        assertEquals("John", response.getBody().user().firstName());
-        assertEquals("Doe", response.getBody().user().lastName());
-        assertEquals("John Doe", response.getBody().user().name());
+        var location = response.getHeaders().getLocation();
+        assertNotNull(location);
+        assertEquals("/api/auth/me", location.toString());
+        var body = response.getBody();
+        assertNotNull(body);
+        var userRes = body.user();
+        assertNotNull(userRes);
+        assertEquals("test@example.com", userRes.email());
+        assertEquals("John", userRes.firstName());
+        assertEquals("Doe", userRes.lastName());
+        assertEquals("John Doe", userRes.name());
         verify(userRepo).existsByEmail(request.email());
         verify(passwordEncoder).encode(request.password());
         verify(userRepo).save(any(User.class));
@@ -89,7 +97,7 @@ class SimpleAuthControllerUnitTest {
     void testRegisterEmailAlreadyExists() {
         // Given
         AuthController.RegisterReq request = new AuthController.RegisterReq(
-                "existing@example.com", "Jane", "Smith", "password123");
+                "existing@example.com", "Jane", "Smith", "Password1!");
         when(userRepo.existsByEmail(request.email())).thenReturn(true);
 
         // when or then
@@ -132,11 +140,14 @@ class SimpleAuthControllerUnitTest {
 
         // Then
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("accessToken123", response.getBody().accessToken());
-        assertEquals("user@example.com", response.getBody().user().email());
-        assertEquals("John", response.getBody().user().firstName());
-        assertEquals("Doe", response.getBody().user().lastName());
+        var loginRes = response.getBody();
+        assertNotNull(loginRes);
+        assertEquals("accessToken123", loginRes.accessToken());
+        var userResLogin = loginRes.user();
+        assertNotNull(userResLogin);
+        assertEquals("user@example.com", userResLogin.email());
+        assertEquals("John", userResLogin.firstName());
+        assertEquals("Doe", userResLogin.lastName());
         assertTrue(response.getHeaders().containsKey("Set-Cookie"));
         verify(authManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
         verify(jwtService).generateAccessToken(1L, Set.of("USER"));
@@ -160,8 +171,9 @@ class SimpleAuthControllerUnitTest {
 
         // Then
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("newAccessToken", response.getBody().accessToken());
+        var refreshRes = response.getBody();
+        assertNotNull(refreshRes);
+        assertEquals("newAccessToken", refreshRes.accessToken());
         assertTrue(response.getHeaders().containsKey("Set-Cookie"));
         verify(jwtService).validateRefresh(refreshToken);
         verify(jwtService).extractUserId(refreshToken);
@@ -242,7 +254,7 @@ class SimpleAuthControllerUnitTest {
         String email = "test@example.com";
         String firstName = "John";
         String lastName = "Doe";
-        String password = "password123";
+        String password = "Password1!";
 
         // When
         AuthController.RegisterReq request = new AuthController.RegisterReq(email, firstName, lastName, password);
@@ -258,7 +270,7 @@ class SimpleAuthControllerUnitTest {
     void testLoginReqRecord() {
         // Given
         String email = "user@example.com";
-        String password = "password123";
+        String password = "Password1!";
 
         // When
         AuthController.LoginReq request = new AuthController.LoginReq(email, password);
@@ -350,10 +362,10 @@ class SimpleAuthControllerUnitTest {
     void testRegisterWithDifferentEmailFormats() {
         // Test individual email separately to avoid stubbing conflicts
         String email = "user.name@domain.co.uk";
-        reset(userRepo, passwordEncoder);
+        reset(userRepo, passwordEncoder, policyRepo);
 
         AuthController.RegisterReq request = new AuthController.RegisterReq(
-                email, "John", "Doe", "password123");
+                email, "John", "Doe", "Password1!");
 
         User mockUser = mock(User.class);
         when(mockUser.getId()).thenReturn(2L);
@@ -362,22 +374,25 @@ class SimpleAuthControllerUnitTest {
         when(mockUser.getLastName()).thenReturn("Doe");
 
         when(userRepo.existsByEmail(email)).thenReturn(false);
-        when(passwordEncoder.encode("password123")).thenReturn("hashedPassword");
+        when(passwordEncoder.encode("Password1!")).thenReturn("hashedPassword");
         when(userRepo.save(any(User.class))).thenReturn(mockUser);
 
         ResponseEntity<AuthController.RegisterRes> response = authController.register(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertEquals(email, response.getBody().user().email());
+        var body = response.getBody();
+        assertNotNull(body);
+        assertNotNull(body.user());
+        assertEquals(email, body.user().email());
     }
 
     @Test
     void testRegisterWithDifferentNames() {
         // Test individual name separately
         String[] name = { "Jane", "Smith" };
-        reset(userRepo, passwordEncoder);
+        reset(userRepo, passwordEncoder, policyRepo);
 
         AuthController.RegisterReq request = new AuthController.RegisterReq(
-                "jane@example.com", name[0], name[1], "password123");
+                "jane@example.com", name[0], name[1], "Password1!");
 
         User mockUser = mock(User.class);
         when(mockUser.getId()).thenReturn(3L);
@@ -386,14 +401,18 @@ class SimpleAuthControllerUnitTest {
         when(mockUser.getLastName()).thenReturn(name[1]);
 
         when(userRepo.existsByEmail("jane@example.com")).thenReturn(false);
-        when(passwordEncoder.encode("password123")).thenReturn("hashedPassword");
+        when(passwordEncoder.encode("Password1!")).thenReturn("hashedPassword");
         when(userRepo.save(any(User.class))).thenReturn(mockUser);
 
         ResponseEntity<AuthController.RegisterRes> response = authController.register(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertEquals(name[0], response.getBody().user().firstName());
-        assertEquals(name[1], response.getBody().user().lastName());
-        assertEquals(name[0] + " " + name[1], response.getBody().user().name());
+        var body = response.getBody();
+        assertNotNull(body);
+        var userRes = body.user();
+        assertNotNull(userRes);
+        assertEquals(name[0], userRes.firstName());
+        assertEquals(name[1], userRes.lastName());
+        assertEquals(name[0] + " " + name[1], userRes.name());
     }
 
     @Test

@@ -69,9 +69,9 @@ public class CategoryService {
         if (!cat.getUser().getId().equals(userId))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this category");
 
-        if (cat.isActive() == activate) {
-            return; // No need to save if the status is already as desired
-        }
+        // if (cat.isActive() == activate) {
+        // return; // No need to save if the status is already as desired
+        // }
 
         cat.setActive(activate);
         repo.save(cat);

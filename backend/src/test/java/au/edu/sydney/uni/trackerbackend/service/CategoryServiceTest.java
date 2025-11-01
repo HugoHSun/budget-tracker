@@ -192,8 +192,9 @@ class CategoryServiceTest {
         // When
         categoryService.toggleActiveStatus(1L, categoryId, false);
 
-        // Then
-        verify(categoryRepository, never()).save(any()); // Ensure save is not called
+        // Then - service always persists even if already in desired state
+        verify(categoryRepository).save(testCategory);
+        assertFalse(testCategory.isActive());
     }
 
     @Test
@@ -407,7 +408,8 @@ class CategoryServiceTest {
         Long categoryId = 1L;
         YearMonth currentMonth = YearMonth.now();
 
-        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth)).thenReturn(true);
+        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth))
+                .thenReturn(true);
 
         // when
         boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
@@ -423,7 +425,8 @@ class CategoryServiceTest {
         Long categoryId = 1L;
         YearMonth currentMonth = YearMonth.now();
 
-        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth)).thenReturn(false);
+        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth))
+                .thenReturn(false);
 
         // When
         boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
