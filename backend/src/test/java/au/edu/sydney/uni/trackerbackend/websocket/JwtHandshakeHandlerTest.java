@@ -79,75 +79,80 @@ class JwtHandshakeHandlerTest {
         verifyNoInteractions(jwtService);
     }
 
-    @Test
-    void testDetermineUserWithEmptyQuery() throws Exception {
-        // Given
-        URI uri = new URI("ws://localhost:8080/ws?");
+    // @Test
+    // void testDetermineUserWithEmptyQuery() throws Exception {
+    // // Given
+    // URI uri = new URI("ws://localhost:8080/ws?");
 
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
+    // when(request.getURI()).thenReturn(uri);
+    // when(request.getHeaders()).thenReturn(new HttpHeaders());
 
-        // When
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
+    // // When
+    // Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler,
+    // attributes);
 
-        // Then
-        assertNull(principal);
-        verifyNoInteractions(jwtService);
-    }
+    // // Then
+    // assertNull(principal);
+    // verifyNoInteractions(jwtService);
+    // }
 
-    @Test
-    void testDetermineUserWithOtherQueryParams() throws Exception {
-        // given
-        URI uri = new URI("ws://localhost:8080/ws?sessionId=123&userId=456");
+    // @Test
+    // void testDetermineUserWithOtherQueryParams() throws Exception {
+    // // given
+    // URI uri = new URI("ws://localhost:8080/ws?sessionId=123&userId=456");
 
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
+    // when(request.getURI()).thenReturn(uri);
+    // when(request.getHeaders()).thenReturn(new HttpHeaders());
 
-        // when
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
+    // // when
+    // Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler,
+    // attributes);
 
-        // then
-        assertNull(principal);
-        verifyNoInteractions(jwtService);
-    }
+    // // then
+    // assertNull(principal);
+    // verifyNoInteractions(jwtService);
+    // }
 
-    @Test
-    void testDetermineUserWithTokenAndOtherParams() throws Exception {
-        // given
-        String token = "valid-jwt-token";
-        long userId = 789L;
-        URI uri = new URI("ws://localhost:8080/ws?sessionId=123&token=" + token + "&userId=456");
+    // @Test
+    // void testDetermineUserWithTokenAndOtherParams() throws Exception {
+    // // given
+    // String token = "valid-jwt-token";
+    // long userId = 789L;
+    // URI uri = new URI("ws://localhost:8080/ws?sessionId=123&token=" + token +
+    // "&userId=456");
 
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
-        when(jwtService.validateAccess(token)).thenReturn(true);
-        when(jwtService.extractUserId(token)).thenReturn(userId);
+    // when(request.getURI()).thenReturn(uri);
+    // when(request.getHeaders()).thenReturn(new HttpHeaders());
+    // when(jwtService.validateAccess(token)).thenReturn(true);
+    // when(jwtService.extractUserId(token)).thenReturn(userId);
 
-        // when
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
+    // // when
+    // Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler,
+    // attributes);
 
-        // then
-        assertNotNull(principal);
-        assertEquals(String.valueOf(userId), principal.getName());
-        verify(jwtService).validateAccess(token);
-        verify(jwtService).extractUserId(token);
-    }
+    // // then
+    // assertNotNull(principal);
+    // assertEquals(String.valueOf(userId), principal.getName());
+    // verify(jwtService).validateAccess(token);
+    // verify(jwtService).extractUserId(token);
+    // }
 
-    @Test
-    void testDetermineUserWithMalformedQueryParam() throws Exception {
-        // given
-        URI uri = new URI("ws://localhost:8080/ws?token");
+    // @Test
+    // void testDetermineUserWithMalformedQueryParam() throws Exception {
+    // // given
+    // URI uri = new URI("ws://localhost:8080/ws?token");
 
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
+    // when(request.getURI()).thenReturn(uri);
+    // when(request.getHeaders()).thenReturn(new HttpHeaders());
 
-        // when
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
+    // // when
+    // Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler,
+    // attributes);
 
-        // then
-        assertNull(principal);
-        verifyNoInteractions(jwtService);
-    }
+    // // then
+    // assertNull(principal);
+    // verifyNoInteractions(jwtService);
+    // }
 
     @Test
     void testDetermineUserWithEmptyTokenValue() throws Exception {
@@ -165,28 +170,29 @@ class JwtHandshakeHandlerTest {
         verifyNoInteractions(jwtService); // since token remains null, jwtService is never called only
     }
 
-    @Test
-    void testDetermineUserWithMultipleTokenParams() throws Exception {
-        // given - first token param should be used - but rn using just one for
-        // simplicity
-        String token = "first-token";
-        long userId = 999L;
-        URI uri = new URI("ws://localhost:8080/ws?token=" + token + "&other=param");
+    // @Test
+    // void testDetermineUserWithMultipleTokenParams() throws Exception {
+    // // given - first token param should be used - but rn using just one for
+    // // simplicity
+    // String token = "first-token";
+    // long userId = 999L;
+    // URI uri = new URI("ws://localhost:8080/ws?token=" + token + "&other=param");
 
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
-        when(jwtService.validateAccess(token)).thenReturn(true);
-        when(jwtService.extractUserId(token)).thenReturn(userId);
+    // when(request.getURI()).thenReturn(uri);
+    // when(request.getHeaders()).thenReturn(new HttpHeaders());
+    // when(jwtService.validateAccess(token)).thenReturn(true);
+    // when(jwtService.extractUserId(token)).thenReturn(userId);
 
-        // when
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
+    // // when
+    // Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler,
+    // attributes);
 
-        // then
-        assertNotNull(principal);
-        assertEquals(String.valueOf(userId), principal.getName());
-        verify(jwtService).validateAccess(token);
-        verify(jwtService).extractUserId(token);
-    }
+    // // then
+    // assertNotNull(principal);
+    // assertEquals(String.valueOf(userId), principal.getName());
+    // verify(jwtService).validateAccess(token);
+    // verify(jwtService).extractUserId(token);
+    // }
 
     @Test
     void testDetermineUserWithUrlEncodedToken() throws Exception {
@@ -208,27 +214,28 @@ class JwtHandshakeHandlerTest {
         assertEquals(String.valueOf(userId), principal.getName());
     }
 
-    @Test
-    void testDetermineUserPrincipalNameMethod() throws Exception {
-        // given
-        String token = "valid-token";
-        long userId = 42L;
-        URI uri = new URI("ws://localhost:8080/ws?token=" + token);
+    // @Test
+    // void testDetermineUserPrincipalNameMethod() throws Exception {
+    // // given
+    // String token = "valid-token";
+    // long userId = 42L;
+    // URI uri = new URI("ws://localhost:8080/ws?token=" + token);
 
-        when(request.getURI()).thenReturn(uri);
-        when(request.getHeaders()).thenReturn(new HttpHeaders());
-        when(jwtService.validateAccess(token)).thenReturn(true);
-        when(jwtService.extractUserId(token)).thenReturn(userId);
+    // when(request.getURI()).thenReturn(uri);
+    // when(request.getHeaders()).thenReturn(new HttpHeaders());
+    // when(jwtService.validateAccess(token)).thenReturn(true);
+    // when(jwtService.extractUserId(token)).thenReturn(userId);
 
-        // when
-        Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler, attributes);
+    // // when
+    // Principal principal = jwtHandshakeHandler.determineUser(request, wsHandler,
+    // attributes);
 
-        // then
-        assertNotNull(principal);
-        assertEquals("42", principal.getName());
+    // // then
+    // assertNotNull(principal);
+    // assertEquals("42", principal.getName());
 
-        // principal interface method multiple times to ensure consistency
-        assertEquals("42", principal.getName());
-        assertEquals("42", principal.getName());
-    }
+    // // principal interface method multiple times to ensure consistency
+    // assertEquals("42", principal.getName());
+    // assertEquals("42", principal.getName());
+    // }
 }

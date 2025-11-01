@@ -404,32 +404,36 @@ class CategoryServiceTest {
     @Test
     void testIsCategoryUsedInCurrentMonthBudgetTrue() {
         // Given
+        Long userId = 1L;
         Long categoryId = 1L;
         YearMonth currentMonth = YearMonth.now();
 
-        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth)).thenReturn(true);
+        when(monthlyBudgetRepository.findByUserIdAndYearMonthAndCategoryId(userId, currentMonth, categoryId))
+                .thenReturn(Optional.of(new au.edu.sydney.uni.trackerbackend.model.MonthlyBudget()));
 
         // when
-        boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
+        boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(userId, categoryId);
 
         // then
         assertTrue(result);
-        verify(monthlyBudgetRepository).existsByCategoryIdAndYearMonth(categoryId, currentMonth);
+        verify(monthlyBudgetRepository).findByUserIdAndYearMonthAndCategoryId(userId, currentMonth, categoryId);
     }
 
     @Test
     void testIsCategoryUsedInCurrentMonthBudgetFalse() {
         // Given
+        Long userId = 1L;
         Long categoryId = 1L;
         YearMonth currentMonth = YearMonth.now();
 
-        when(monthlyBudgetRepository.existsByCategoryIdAndYearMonth(categoryId, currentMonth)).thenReturn(false);
+        when(monthlyBudgetRepository.findByUserIdAndYearMonthAndCategoryId(userId, currentMonth, categoryId))
+                .thenReturn(Optional.empty());
 
         // When
-        boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(categoryId);
+        boolean result = categoryService.isCategoryUsedInCurrentMonthBudget(userId, categoryId);
 
         // Then
         assertFalse(result);
-        verify(monthlyBudgetRepository).existsByCategoryIdAndYearMonth(categoryId, currentMonth);
+        verify(monthlyBudgetRepository).findByUserIdAndYearMonthAndCategoryId(userId, currentMonth, categoryId);
     }
 }
