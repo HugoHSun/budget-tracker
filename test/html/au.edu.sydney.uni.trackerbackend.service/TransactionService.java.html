@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransactionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">au.edu.sydney.uni.trackerbackend.service</a> &gt; <span class="el_source">TransactionService.java</span></div><h1>TransactionService.java</h1><pre class="source lang-java linenums">package au.edu.sydney.uni.trackerbackend.service;
+
+import au.edu.sydney.uni.trackerbackend.dto.TransactionDTO;
+import au.edu.sydney.uni.trackerbackend.errors.NegativeAmountException;
+import au.edu.sydney.uni.trackerbackend.errors.TransactionNotFound;
+import au.edu.sydney.uni.trackerbackend.model.Transaction;
+import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
+import au.edu.sydney.uni.trackerbackend.repository.TransactionRepository;
+import au.edu.sydney.uni.trackerbackend.repository.UserRepository;
+import au.edu.sydney.uni.trackerbackend.websocket.NotificationService;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+public class TransactionService {
+    private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
+    private final TransactionRepository transactionRepository;
+    private final MonthlyBudgetService monthlyBudgetService;
+    private final NotificationService notificationService;
+    @Autowired
+    public TransactionService(UserRepository userRepository,
+                              CategoryRepository categoryRepository,
+                              TransactionRepository transactionRepository,
+                              MonthlyBudgetService monthlyBudgetService,
+<span class="fc" id="L34">                              NotificationService notificationService) {</span>
+<span class="fc" id="L35">        this.userRepository = userRepository;</span>
+<span class="fc" id="L36">        this.categoryRepository = categoryRepository;</span>
+<span class="fc" id="L37">        this.transactionRepository = transactionRepository;</span>
+<span class="fc" id="L38">        this.monthlyBudgetService = monthlyBudgetService;</span>
+<span class="fc" id="L39">        this.notificationService = notificationService;</span>
+<span class="fc" id="L40">    }</span>
+
+    @Transactional
+    public TransactionDTO createTransaction(Long userId, Long categoryId, LocalDate date, BigDecimal amount, String note) {
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (amount.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="fc" id="L45">            throw new NegativeAmountException(&quot;Amount must be greater than zero&quot;);</span>
+        }
+
+<span class="fc" id="L48">        Transaction transaction = new Transaction(userRepository.getReferenceById(userId), categoryRepository.getReferenceById(categoryId), date, amount, note);</span>
+<span class="fc" id="L49">        transaction = transactionRepository.save(transaction);</span>
+
+<span class="fc" id="L51">        final boolean alertsChanged = monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, date, categoryId);</span>
+<span class="fc" id="L52">        TransactionSynchronizationManager.registerSynchronization(</span>
+<span class="fc" id="L53">            new TransactionSynchronization() {</span>
+                @Override
+                public void afterCommit() {
+<span class="nc" id="L56">                    notificationService.notifyTransactionUpdate(userId);</span>
+<span class="nc" id="L57">                    notificationService.notifyBudgetsUpdate(userId);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                    if (alertsChanged) {</span>
+<span class="nc" id="L59">                        notificationService.notifyAlertsChanged(userId);</span>
+                    }
+<span class="nc" id="L61">                }</span>
+            }
+        );
+<span class="fc" id="L64">        return new TransactionDTO(transaction);</span>
+    }
+
+    @Transactional
+    public List&lt;TransactionDTO&gt; getAllTransactions(Long userId) {
+<span class="fc" id="L69">        List&lt;Transaction&gt; transList = transactionRepository.findByUser(userRepository.findById(userId));</span>
+<span class="fc" id="L70">        return transList.stream()</span>
+<span class="fc" id="L71">            .map(TransactionDTO::new).toList();</span>
+    }
+
+    @Transactional
+    public void deleteTransaction(Long userId, Long transactionId) {
+        //Check if userId matches:
+<span class="fc" id="L77">        Transaction transaction = transactionRepository.findByUserIdAndId(userId, transactionId)</span>
+<span class="fc" id="L78">            .orElseThrow(() -&gt; new TransactionNotFound(</span>
+                &quot;Transaction &quot; + transactionId + &quot; not found for user &quot; + userId));
+
+<span class="fc" id="L81">        LocalDate previousDate = transaction.getDate();</span>
+<span class="fc" id="L82">        Long previousCategoryId = transaction.getCategory().getId();</span>
+
+<span class="fc" id="L84">        transactionRepository.delete(transaction);</span>
+<span class="fc" id="L85">        final boolean alertsChanged = monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, previousDate, previousCategoryId);</span>
+<span class="fc" id="L86">        TransactionSynchronizationManager.registerSynchronization(</span>
+<span class="fc" id="L87">            new TransactionSynchronization() {</span>
+                @Override
+                public void afterCommit() {
+<span class="nc" id="L90">                    notificationService.notifyTransactionUpdate(userId);</span>
+<span class="nc" id="L91">                    notificationService.notifyBudgetsUpdate(userId);</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">                    if (alertsChanged) {</span>
+<span class="nc" id="L93">                        notificationService.notifyAlertsChanged(userId);</span>
+                    }
+<span class="nc" id="L95">                }</span>
+            }
+        );
+<span class="fc" id="L98">    }</span>
+
+    @Transactional
+    public TransactionDTO updateTransaction(Long transactionId, Long userId, Long categoryId, LocalDate date, BigDecimal amount, String note) {
+        //Check if userId matches:
+<span class="fc" id="L103">        Transaction transaction = transactionRepository.findByUserIdAndId(userId, transactionId)</span>
+<span class="fc" id="L104">            .orElseThrow(() -&gt; new TransactionNotFound(</span>
+                &quot;Transaction &quot; + transactionId + &quot; not found for user &quot; + userId));
+
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (amount.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="fc" id="L108">            throw new NegativeAmountException(&quot;Amount must be greater than zero&quot;);</span>
+        }
+
+<span class="fc" id="L111">        LocalDate previousDate = transaction.getDate();</span>
+<span class="fc" id="L112">        Long previousCategoryId = transaction.getCategory().getId();</span>
+
+        //update fields:
+<span class="fc" id="L115">        transaction.setCategory(categoryRepository.getReferenceById(categoryId));</span>
+<span class="fc" id="L116">        transaction.setDate(date);</span>
+<span class="fc" id="L117">        transaction.setAmount(amount);</span>
+<span class="fc" id="L118">        transaction.setNote(note);</span>
+
+<span class="fc" id="L120">        transaction = transactionRepository.save(transaction);</span>
+<span class="fc" id="L121">        boolean alertsChanged = monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, date, categoryId);</span>
+<span class="pc bpc" id="L122" title="3 of 4 branches missed.">        if (!previousDate.equals(date) || !Objects.equals(previousCategoryId, categoryId)) {</span>
+<span class="fc" id="L123">            alertsChanged |= monthlyBudgetService.refreshBudgetAlertsForTransaction(userId, previousDate, previousCategoryId);</span>
+        }
+<span class="fc" id="L125">        final boolean alertsChangedFinal = alertsChanged;</span>
+<span class="fc" id="L126">        TransactionSynchronizationManager.registerSynchronization(</span>
+<span class="fc" id="L127">            new TransactionSynchronization() {</span>
+                @Override
+                public void afterCommit() {
+<span class="nc" id="L130">                    notificationService.notifyTransactionUpdate(userId);</span>
+<span class="nc" id="L131">                    notificationService.notifyBudgetsUpdate(userId);</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">                    if (alertsChangedFinal) {</span>
+<span class="nc" id="L133">                        notificationService.notifyAlertsChanged(userId);</span>
+                    }
+<span class="nc" id="L135">                }</span>
+            }
+        );
+<span class="fc" id="L138">        return new TransactionDTO(transaction);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

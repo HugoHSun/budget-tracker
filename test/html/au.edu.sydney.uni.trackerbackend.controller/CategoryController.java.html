@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CategoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">au.edu.sydney.uni.trackerbackend.controller</a> &gt; <span class="el_source">CategoryController.java</span></div><h1>CategoryController.java</h1><pre class="source lang-java linenums">package au.edu.sydney.uni.trackerbackend.controller;
+
+import au.edu.sydney.uni.trackerbackend.dto.CategoryRes;
+import au.edu.sydney.uni.trackerbackend.repository.CategoryRepository;
+import au.edu.sydney.uni.trackerbackend.service.CategoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping(&quot;/api/categories&quot;)
+public class CategoryController {
+
+    private final CategoryService service;
+    private final CategoryRepository repo;
+
+<span class="fc" id="L29">    public record CategoryCreateReq(</span>
+            @NotBlank @Size(max = 80) String name,
+
+            @Size(max = 32) String icon) {
+    }
+
+    /**
+     * Get category list, including the user custom categories and global preset
+     * ones.
+     * If includedDisabled - include the disabled categories - to be displayed in
+     * Transaction List in Dashboard page (Transaction History)
+     */
+    @GetMapping
+    public ResponseEntity&lt;List&lt;CategoryRes&gt;&gt; getAllCategories(
+            @AuthenticationPrincipal(expression = &quot;id&quot;) long userId,
+            @RequestParam(defaultValue = &quot;false&quot;) boolean includeDisabled) {
+        List&lt;CategoryRes&gt; categories;
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (includeDisabled) {</span>
+<span class="nc" id="L47">            categories = repo.findByUserIncludingDisabled(userId);</span>
+        } else {
+<span class="fc" id="L49">            categories = repo.findVisibleActiveCategoryViews(userId);</span>
+        }
+
+<span class="fc" id="L52">        return ResponseEntity.ok(categories);</span>
+    }
+
+    /**
+     * Create or reactivate a category (upsert-by-name for this user).
+     * - Input: name, icon
+     * - Behavior: if (userId, name) exists, reactivate + update; else create active
+     * - Returns: 201 + resource body (CategoryRes)
+     */
+    @Operation(summary = &quot;Create or reactivate a category&quot;, description = &quot;Upserts by (userId, name). If it exists (even inactive), reactivates and updates attributes.&quot;)
+    @ApiResponse(responseCode = &quot;201&quot;, description = &quot;Created&quot;)
+    @PostMapping
+    public ResponseEntity&lt;CategoryRes&gt; createCategory(
+            @AuthenticationPrincipal(expression = &quot;id&quot;) Long userId,
+            @RequestBody CategoryCreateReq req) {
+<span class="fc" id="L67">        CategoryRes res = service.createOrReactivate(userId, req.name(), req.icon());</span>
+<span class="fc" id="L68">        var location = &quot;/api/categories/&quot; + res.id();</span>
+<span class="fc" id="L69">        return ResponseEntity</span>
+<span class="fc" id="L70">                .status(HttpStatus.CREATED)</span>
+<span class="fc" id="L71">                .header(HttpHeaders.LOCATION, location)</span>
+<span class="fc" id="L72">                .body(res);</span>
+    }
+
+    /**
+     * Toggle a category's active status.
+     * - No request body
+     * - Returns: 204 No Content (idempotent; preset/ownership guarded in service)
+     */
+    @Operation(summary = &quot;Deactivate a category (soft delete)&quot;)
+    @ApiResponse(responseCode = &quot;204&quot;, description = &quot;No Content&quot;)
+    @PutMapping(&quot;/toggle/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; toggleActiveStatus(
+            @AuthenticationPrincipal(expression = &quot;id&quot;) Long userId,
+            @PathVariable Long id,
+            @RequestBody boolean activate) {
+<span class="fc" id="L87">        service.toggleActiveStatus(userId, id, activate);</span>
+<span class="fc" id="L88">        return ResponseEntity.noContent().build();</span>
+    }
+
+    /**
+     * Update a category.
+     * - Input: name, icon
+     * - Returns: 201 + resource body (CategoryRes)
+     */
+    @Operation(summary = &quot;Update a category&quot;)
+    @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Updated&quot;)
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;CategoryRes&gt; updateCategory(
+            @AuthenticationPrincipal(expression = &quot;id&quot;) Long userId,
+            @PathVariable Long id,
+            @RequestBody CategoryCreateReq req) {
+<span class="nc" id="L103">        CategoryRes updated = service.update(userId, id, req.name(), req.icon());</span>
+<span class="nc" id="L104">        var location = &quot;/api/categories/&quot; + updated.id();</span>
+<span class="nc" id="L105">        return ResponseEntity</span>
+<span class="nc" id="L106">                .status(HttpStatus.OK)</span>
+<span class="nc" id="L107">                .header(HttpHeaders.LOCATION, location)</span>
+<span class="nc" id="L108">                .body(updated);</span>
+    }
+
+    /**
+     * Check if the category is currently in any budget
+     */
+    @GetMapping(&quot;/{id}/check-used&quot;)
+    public ResponseEntity&lt;Map&lt;String, Boolean&gt;&gt; checkCategoryInUse(
+            @AuthenticationPrincipal(expression = &quot;id&quot;) long userId,
+            @PathVariable Long id) {
+<span class="nc" id="L118">        boolean inUse = service.isCategoryUsedInCurrentMonthBudget(id);</span>
+<span class="nc" id="L119">        return ResponseEntity.ok(Collections.singletonMap(&quot;inUse&quot;, inUse));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

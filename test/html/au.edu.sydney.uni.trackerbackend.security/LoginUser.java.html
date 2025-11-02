@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginUser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">au.edu.sydney.uni.trackerbackend.security</a> &gt; <span class="el_source">LoginUser.java</span></div><h1>LoginUser.java</h1><pre class="source lang-java linenums">package au.edu.sydney.uni.trackerbackend.security;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@RequiredArgsConstructor
+public final class LoginUser implements UserDetails {
+    @Getter
+    private final Long id;
+    private final String email;
+    private final String passwordHash;
+    private final Collection&lt;? extends GrantedAuthority&gt; authorities;
+
+<span class="fc" id="L19">    @Override public String getUsername() { return email; }</span>
+<span class="fc" id="L20">    @Override public String getPassword() { return passwordHash; }</span>
+<span class="fc" id="L21">    @Override public Collection&lt;? extends GrantedAuthority&gt; getAuthorities() { return authorities; }</span>
+<span class="fc" id="L22">    @Override public boolean isAccountNonExpired() { return true; }</span>
+<span class="fc" id="L23">    @Override public boolean isAccountNonLocked() { return true; }</span>
+<span class="fc" id="L24">    @Override public boolean isCredentialsNonExpired() { return true; }</span>
+<span class="fc" id="L25">    @Override public boolean isEnabled() { return true; }</span>
+
+    public Set&lt;String&gt; getRoles() {
+<span class="fc" id="L28">        return authorities.stream()</span>
+<span class="fc" id="L29">            .map(GrantedAuthority::getAuthority) // e.g., ROLE_USER</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">            .map(r -&gt; r.startsWith(&quot;ROLE_&quot;) ? r.substring(5) : r)</span>
+<span class="fc" id="L31">            .collect(Collectors.toSet());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
